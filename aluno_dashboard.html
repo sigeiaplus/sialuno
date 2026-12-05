@@ -1416,6 +1416,67 @@ function notaOficialDiscDiv(disc, divisao) {
   return o;
 }
 
+/**
+ * Escolhe o resultado oficial a exibir na lista.
+ * - Filtro de uma divisão: só aquela divisão (ausência isolada).
+ * - Todas as divisões: prefere a vigente SE tiver dado; senão qualquer divisão com total/nota oficial.
+ * Nunca exige nota final em todas as divisões para mostrar a disciplina.
+ */
+function melhorOficialDisc(disc, filtroDiv) {
+  if (!_notaOficial || !_notaOficial[disc]) return null;
+  const map = _notaOficial[disc];
+  if (filtroDiv !== null && filtroDiv !== undefined && filtroDiv !== 0 && filtroDiv !== '0') {
+    const o = notaOficialDiscDiv(disc, filtroDiv);
+    if (!o) return null;
+    return { ...o, divisao: normDivKey(filtroDiv) };
+  }
+  // Filtro "todas": vigente com dado, senão primeira divisão com dado (ordem crescente)
+  const vig = divisaoVigenteOrdem();
+  if (vig != null) {
+    const oV = notaOficialDiscDiv(disc, vig);
+    if (oV) return { ...oV, divisao: normDivKey(vig) };
+  }
+  const keys = Object.keys(map)
+    .map(normDivKey)
+    .filter(k => k !== null)
+    .sort((a, b) => Number(a) - Number(b));
+  for (const k of keys) {
+    const o = map[k];
+    if (o && o.valor !== null && o.valor !== undefined && !isNaN(Number(o.valor))) {
+      return { ...o, divisao: k };
+    }
+  }
+  return null;
+}
+
+/**
+ * Diferença oficial entre soma_original e nota_final (notas_confirmadas).
+ * Só exibe se ambos existirem e a diferença for diferente de zero.
+ * Não recalcula a partir de componentes.
+ */
+function infoArredondamento(oficial) {
+  if (!oficial || oficial.origem !== 'notas_confirmadas') return null;
+  if (oficial.soma_original === null || oficial.soma_original === undefined || isNaN(Number(oficial.soma_original))) return null;
+  if (oficial.valor === null || oficial.valor === undefined || isNaN(Number(oficial.valor))) return null;
+  const soma = Number(oficial.soma_original);
+  const fin = Number(oficial.valor);
+  const diff = fin - soma;
+  if (Math.abs(diff) < 0.005) return null;
+  return { soma, final: fin, diff };
+}
+
+function htmlArredondamento(oficial) {
+  const info = infoArredondamento(oficial);
+  if (!info) return '';
+  const sign = info.diff > 0 ? '+' : '';
+  return '<div style="margin:0 0 12px;padding:10px 12px;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;font-size:12px;color:#5B21B6;font-weight:600">'
+    + '<div style="font-size:10px;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px">Arredondamento</div>'
+    + 'Soma original: <strong>' + (fmtNota(info.soma) || info.soma) + '</strong>'
+    + ' → consolidado: <strong>' + (fmtNota(info.final) || info.final) + '</strong>'
+    + ' <span style="opacity:0.85">(' + sign + (fmtNota(info.diff) || info.diff) + ')</span>'
+    + '</div>';
+}
+
 /** Divisão vigente pela data de hoje (catálogo SIREDE). */
 function divisaoVigenteOrdem() {
   const hoje = new Date();
@@ -1477,19 +1538,18 @@ function renderDiscPage() {
   const calDados = window._calDados || {};
   const oficiais = (_notaOficial && _notaOficial[disc]) || {};
 
-  // KPI anual: uma divisão por vez (vigente), formato "X de Y". Sem textos técnicos.
-  const divVig = divisaoVigenteOrdem();
-  const ofVig = divVig != null ? notaOficialDiscDiv(disc, divVig) : null;
-  const maxVig = divVig != null ? valorMaxDivisao(divVig) : null;
-  if (ofVig) {
-    const txt = fmtNotaDe(ofVig.valor, maxVig);
-    document.getElementById('discNotasAnuaisVal').textContent = txt || fmtNota(ofVig.valor) || 'Não registrada';
-    document.getElementById('discNotasAnuaisBar').style.width = (maxVig > 0 ? Math.min(100, (Number(ofVig.valor) / maxVig) * 100) : 0) + '%';
-    document.getElementById('discNotasAnuaisPct').textContent = divVig != null ? rotuloDivisao(divVig) : '';
+  // KPI: prefere divisão vigente com dado; senão qualquer oficial da disciplina (não exige nota final)
+  const ofBest = melhorOficialDisc(disc, 0);
+  if (ofBest) {
+    const maxB = valorMaxDivisao(ofBest.divisao);
+    const txt = fmtNotaDe(ofBest.valor, maxB);
+    document.getElementById('discNotasAnuaisVal').textContent = txt || fmtNota(ofBest.valor) || 'Não registrada';
+    document.getElementById('discNotasAnuaisBar').style.width = (maxB > 0 ? Math.min(100, (Number(ofBest.valor) / maxB) * 100) : 0) + '%';
+    document.getElementById('discNotasAnuaisPct').textContent = rotuloDivisao(ofBest.divisao);
   } else {
     document.getElementById('discNotasAnuaisVal').textContent = 'Não registrada';
     document.getElementById('discNotasAnuaisBar').style.width = '0%';
-    document.getElementById('discNotasAnuaisPct').textContent = divVig != null ? rotuloDivisao(divVig) : 'Sem nota final lançada';
+    document.getElementById('discNotasAnuaisPct').textContent = 'Sem resultado oficial lançado';
   }
 
   let totalFaltas = 0, denominador = 0;
@@ -1512,6 +1572,7 @@ function renderDiscPage() {
   }
 
   // Abas: uma por ordem (id numérico), nome oficial do catálogo — sem duplicar
+  const divVig = divisaoVigenteOrdem();
   const ordens = ordensDivisaoUnicas([
     ...Object.keys(triData),
     ...Object.keys(oficiais)
@@ -1548,7 +1609,7 @@ function renderDiscTrimestre() {
   if (oficial) {
     document.getElementById('discAtivTotal').textContent = fmtNotaDe(oficial.valor, maxDiv) || fmtNota(oficial.valor);
   } else {
-    // Ausência de registro ≠ erro de sistema
+    // Só esta divisão — não contamina outras
     document.getElementById('discAtivTotal').textContent = 'Não registrada';
   }
 
@@ -1561,9 +1622,11 @@ function renderDiscTrimestre() {
     const shown = fmtNotaDe(oficial.valor, maxDiv) || fmtNota(oficial.valor);
     html += '<div style="margin:0 0 12px;padding:10px 12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12px;color:#1D4ED8;font-weight:600">'
       + origemLabel + ': <strong style="font-size:15px">' + shown + '</strong></div>';
+    // Arredondamento oficial (soma_original vs nota_final) — só se houver diferença
+    html += htmlArredondamento(oficial);
   } else {
     html += '<div style="margin:0 0 12px;padding:10px 12px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;font-size:12px;color:#92400E;font-weight:600">'
-      + 'Nota final ainda não registrada para ' + escHtml(rotuloDivisao(tri)) + '.</div>';
+      + 'Resultado ainda não registrado para <strong>' + escHtml(rotuloDivisao(tri)) + '</strong>. Outras divisões não são afetadas.</div>';
   }
 
   if (!notas.length) {
@@ -1741,21 +1804,31 @@ async function loadNotas() {
     });
   });
 
-  const setOficial = (disc, tri, valor, origem) => {
+  const setOficial = (disc, tri, valor, origem, extras) => {
     if (disc == null) return;
     const k = normDivKey(tri);
     if (k === null) return;
     if (valor === null || valor === undefined || isNaN(Number(valor))) return;
     if (!_notaOficial[disc]) _notaOficial[disc] = {};
     const atual = _notaOficial[disc][k];
+    // notas_confirmadas tem prioridade; totais não sobrescreve confirmada
     if (atual && atual.origem === 'notas_confirmadas' && origem !== 'notas_confirmadas') return;
-    _notaOficial[disc][k] = { valor: Number(valor), origem };
+    const row = { valor: Number(valor), origem };
+    if (extras && extras.soma_original !== null && extras.soma_original !== undefined && !isNaN(Number(extras.soma_original))) {
+      row.soma_original = Number(extras.soma_original);
+    } else if (atual && atual.soma_original != null && origem === 'notas_confirmadas') {
+      // mantém se regravar sem o campo
+      row.soma_original = atual.soma_original;
+    }
+    _notaOficial[disc][k] = row;
   };
 
   (confirmadas||[]).forEach(c => {
     const disc = discPorTd[c.turma_disciplina_id];
     if (!disc) return;
-    setOficial(disc, c.trimestre, c.nota_final, 'notas_confirmadas');
+    setOficial(disc, c.trimestre, c.nota_final, 'notas_confirmadas', {
+      soma_original: c.soma_original
+    });
     if (c.turma_disciplina_id) {
       if (!_discTdIds[disc]) _discTdIds[disc] = new Set();
       _discTdIds[disc].add(c.turma_disciplina_id);
@@ -1764,6 +1837,7 @@ async function loadNotas() {
   (totais||[]).forEach(t => {
     const disc = discPorTd[t.turma_disciplina_id];
     if (!disc) return;
+    // Total oficial da divisão — independente de existir nota final confirmada
     setOficial(disc, t.trimestre, t.total, 'totais_disciplina_trimestre');
   });
 
@@ -1853,20 +1927,21 @@ function renderNotasList() {
   }
   if (btnBoletim) btnBoletim.style.display = 'flex';
 
-  // Divisão de referência: filtro ativo ou divisão vigente (não lista divisões no card)
-  const divRef = (_notasTriFiltro && _notasTriFiltro !== 0) ? normDivKey(_notasTriFiltro) : divisaoVigenteOrdem();
+  // Filtro: divisão específica OU todas (sem exigir nota final na vigente)
+  const filtroDiv = (_notasTriFiltro && _notasTriFiltro !== 0) ? normDivKey(_notasTriFiltro) : 0;
 
   const discData = disciplinas.map(disc => {
     let notaStr = 'Não registrada';
     let sortVal = null;
-    const o = divRef != null ? notaOficialDiscDiv(disc, divRef) : null;
-    const max = divRef != null ? valorMaxDivisao(divRef) : null;
+    // Independente por disciplina: busca total/nota oficial disponível
+    const o = melhorOficialDisc(disc, filtroDiv);
     if (o) {
+      const max = valorMaxDivisao(o.divisao);
       const fmt = fmtNotaDe(o.valor, max);
       notaStr = fmt || (fmtNota(o.valor) || 'Não registrada');
       sortVal = Number(o.valor);
     }
-    // Sem fallback para soma de componentes
+    // Ausência de nota final numa divisão NÃO zera as demais
 
     let faltas = 0, totalAulasLanc = 0;
     Object.values(calDados).forEach(aulasDia => {
