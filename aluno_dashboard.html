@@ -737,14 +737,11 @@ body{
       <h2 style="font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-0.02em">DISCIPLINAS</h2>
       <div style="position:relative">
         <button id="notasTriFilterBtn" onclick="toggleNotasTriDropdown()" style="display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:8px 14px;font-size:13px;font-weight:700;color:var(--ink);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif">
-          <span id="notasTriFilterLabel">Todos os trimestres</span>
+          <span id="notasTriFilterLabel">Todas as divisões</span>
           <i class="fas fa-caret-down" style="font-size:11px;color:var(--muted)"></i>
         </button>
         <div id="notasTriDropdown" style="display:none;position:absolute;right:0;top:calc(100% + 6px);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);box-shadow:var(--shadow-lg);z-index:200;min-width:150px;overflow:hidden">
-          <div class="notas-tri-opt" onclick="setNotasTri(0,'Todos os trimestres')">Todos os trimestres</div>
-          <div class="notas-tri-opt" onclick="setNotasTri(1,'1º Trimestre')">1º Trimestre</div>
-          <div class="notas-tri-opt" onclick="setNotasTri(2,'2º Trimestre')">2º Trimestre</div>
-          <div class="notas-tri-opt" onclick="setNotasTri(3,'3º Trimestre')">3º Trimestre</div>
+          <div class="notas-tri-opt" onclick="setNotasTri(0,'Todas as divisões')">Todas as divisões</div>
         </div>
       </div>
     </div>
@@ -874,14 +871,9 @@ body{
       </div>
     </div>
 
-    <!-- TRIMESTRES -->
-    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">TRIMESTRES</div>
-    <div style="display:flex;gap:8px;margin-bottom:18px">
-      <button class="disc-tri-btn active" id="discTriBtn1" onclick="selectDiscTri(1)">1º</button>
-      <button class="disc-tri-btn" id="discTriBtn2" onclick="selectDiscTri(2)">2º</button>
-      <button class="disc-tri-btn" id="discTriBtn3" onclick="selectDiscTri(3)">3º</button>
-      <button class="disc-tri-btn" id="discTriBtnREC" onclick="selectDiscTri('REC')">REC</button>
-    </div>
+    <!-- DIVISÕES (dinâmicas) -->
+    <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:10px">DIVISÕES</div>
+    <div id="discTriBtns" style="display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap"></div>
 
     <!-- Atividades Avaliativas accordion -->
     <div class="disc-accordion" id="discAtivAccordion" onclick="toggleDiscAccordion('discAtivBody','discAtivChevron')">
@@ -954,9 +946,13 @@ let currentAluno = null;
 let currentTurma = null;
 let currentEscola = null;
 let currentAlunos = [];
-let currentNotas = {};
-let currentTri = 1;
+let currentNotas = {}; // disc -> { [divisao]: [componentes referência] }
+let currentTri = null;
 let comunicadosLidos = new Set(JSON.parse(localStorage.getItem('comLidos')||'[]'));
+// Nota oficial SIPRO+/SIREDE: disc -> { [divisao]: { valor, origem } }
+let _notaOficial = {};
+let _divisoesOrdem = [];
+let _discTdIds = {};
 
 // ===== API =====
 async function api(path, opts={}) {
@@ -1113,25 +1109,34 @@ function closeComModal() { document.getElementById('comModal').classList.remove(
 document.getElementById('comModal').addEventListener('click', e => { if(e.target===document.getElementById('comModal')) closeComModal(); });
 
 // ===== FREQUÊNCIA =====
+// Consome chamadas oficiais. falta_abonada não conta como falta. Sem % fictício.
 async function loadFrequencia() {
   if (!currentUser.aluno_id || !currentTurma?.id) {
     document.getElementById('freqPct').textContent = '—';
+    document.getElementById('freqPresencas').textContent = '—';
+    document.getElementById('freqFaltas').textContent = '—';
     return;
   }
 
-  // 1. Todas as aulas da turma
   const {data:aulas} = await api(`aulas?turma_id=eq.${currentTurma.id}&select=id,data,nome,descricao,professor_id,turma_disciplina_id&order=data.asc`);
-  if (!aulas || !aulas.length) { document.getElementById('calGrid').innerHTML='<p style="grid-column:span 7;text-align:center;padding:20px;color:var(--muted);font-size:13px">Nenhuma aula registrada</p>'; return; }
+  if (!aulas || !aulas.length) {
+    document.getElementById('calGrid').innerHTML='<p style="grid-column:span 7;text-align:center;padding:20px;color:var(--muted);font-size:13px">Nenhuma aula registrada</p>';
+    document.getElementById('freqPct').textContent = '—';
+    document.getElementById('freqPresencas').textContent = '—';
+    document.getElementById('freqFaltas').textContent = '—';
+    return;
+  }
 
-  // 2. Chamadas do aluno
   const aulaIds = aulas.map(a=>a.id);
-  const {data:chamadas} = await api(`chamadas?aluno_id=eq.${currentUser.aluno_id}&aula_id=in.(${aulaIds.join(',')})&select=aula_id,presente`);
+  let rCh = await api(`chamadas?aluno_id=eq.${currentUser.aluno_id}&aula_id=in.(${aulaIds.join(',')})&select=aula_id,presente,falta_abonada`);
+  if (rCh.error) {
+    rCh = await api(`chamadas?aluno_id=eq.${currentUser.aluno_id}&aula_id=in.(${aulaIds.join(',')})&select=aula_id,presente`);
+  }
   const chamadaMap = {};
-  (chamadas||[]).forEach(c => chamadaMap[c.aula_id] = c.presente);
+  (rCh.data||[]).forEach(c => {
+    chamadaMap[c.aula_id] = { presente: c.presente, abonada: !!c.falta_abonada };
+  });
 
-  // 3. Disciplina e professor ATUAL de cada aula: via turma_disciplina_id.
-  //    Mostra sempre o professor vigente hoje na disciplina (turma_disciplinas.professor_id),
-  //    não quem operou o lançamento da aula (aulas.professor_id pode ser um professor antigo/substituto).
   const tdIds = [...new Set(aulas.map(a=>a.turma_disciplina_id).filter(Boolean))];
   let discPorTd = {}, profNomePorTd = {};
   if (tdIds.length) {
@@ -1142,12 +1147,17 @@ async function loadFrequencia() {
     });
   }
 
-  // 4. Agrupar por data: { "2026-03-12": [{aula, status}] }
   window._calDados = {};
   aulas.forEach(a => {
     const d = a.data;
     if (!window._calDados[d]) window._calDados[d] = [];
-    const status = a.id in chamadaMap ? (chamadaMap[a.id] ? 'presente' : 'falta') : 'aguardando';
+    let status = 'aguardando';
+    if (a.id in chamadaMap) {
+      const ch = chamadaMap[a.id];
+      if (ch.presente) status = 'presente';
+      else if (ch.abonada) status = 'abonada';
+      else status = 'falta';
+    }
     window._calDados[d].push({
       aula_id: a.id,
       disciplina: discPorTd[a.turma_disciplina_id]||'Sem disciplina',
@@ -1158,26 +1168,24 @@ async function loadFrequencia() {
     });
   });
 
-  // 5. Resumo geral
-  let totPresenca=0, totFalta=0, totAguardando=0;
+  let totPresenca=0, totFalta=0, totAbonada=0;
   Object.values(window._calDados).forEach(aulasDia => {
     aulasDia.forEach(a => {
       if(a.status==='presente') totPresenca++;
       else if(a.status==='falta') totFalta++;
-      else totAguardando++;
+      else if(a.status==='abonada') totAbonada++;
     });
   });
-  const total = totPresenca + totFalta;
-  const pct = total > 0 ? Math.round((totPresenca/total)*100) : 100;
-  document.getElementById('freqPct').textContent = pct+'%';
-  document.getElementById('freqPresencas').textContent = totPresenca;
-  document.getElementById('freqFaltas').textContent = totFalta;
+  const totalLancado = totPresenca + totFalta + totAbonada;
+  document.getElementById('freqPct').textContent = totalLancado > 0
+    ? Math.round(((totPresenca + totAbonada) / totalLancado) * 100) + '%'
+    : '—';
+  document.getElementById('freqPresencas').textContent = String(totPresenca);
+  document.getElementById('freqFaltas').textContent = String(totFalta);
 
-  // 6. Renderizar calendário no mês atual
   window._calAno = new Date().getFullYear();
   window._calMes = new Date().getMonth();
   renderCalendario();
-  // Atualiza lista de disciplinas na aba Notas (que também usa calDados)
   renderNotasList();
 }
 
@@ -1273,7 +1281,7 @@ function selDia(dateStr) {
         <div class="disc-row-nome">${escHtml(a.disciplina)}</div>
         <div class="disc-row-prof">Prof. ${escHtml(a.professor)}</div>
       </div>
-      <div class="disc-row-status ${a.status}">${a.status==='presente'?'Presente':a.status==='falta'?'Falta':'Aguardando'}</div>
+      <div class="disc-row-status ${a.status}">${a.status==='presente'?'Presente':a.status==='falta'?'Falta':a.status==='abonada'?'Abonada':'Aguardando'}</div>
       <i class="fas fa-chevron-right disc-row-chevron" style="margin-left:6px"></i>
     </div>
     <div class="aula-detail" id="aula_${i}_${dateStr.replace(/-/g,'')}" style="display:none">
@@ -1337,12 +1345,54 @@ function voltarDisciplina() {
   showPage(_discPageOrigin);
 }
 
+function isNotaFinalAval(av) {
+  return !!(av && typeof av.nome === 'string' && av.nome.startsWith('__NOTA_FINAL__'));
+}
+
+/** Remove o marcador interno __NOTA_FINAL__ e devolve rótulo legível. */
+function nomeExibicaoAval(avOuNome) {
+  const nome = typeof avOuNome === 'string' ? avOuNome : (avOuNome && avOuNome.nome);
+  if (!nome || typeof nome !== 'string') return '—';
+  if (nome.startsWith('__NOTA_FINAL__')) {
+    const resto = nome.replace(/^__NOTA_FINAL__/, '').trim();
+    return resto || 'Nota Final';
+  }
+  // limpa qualquer resquício do marcador no meio do texto
+  if (nome.includes('__NOTA_FINAL__')) {
+    return nome.split('__NOTA_FINAL__').join('').trim() || 'Nota Final';
+  }
+  return nome;
+}
+
+function rotuloDivisao(ordem) {
+  if (ordem === null || ordem === undefined || ordem === '') return 'Divisão';
+  const n = Number(ordem);
+  if (!isNaN(n) && n > 0) return n + 'ª divisão';
+  return String(ordem);
+}
+
+function fmtNota(v) {
+  if (v === null || v === undefined || v === '' || isNaN(Number(v))) return '—';
+  const n = Number(v);
+  const r = Math.round(n * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',');
+}
+
+/** Fonte oficial: notas_confirmadas.nota_final > totais_disciplina_trimestre.total */
+function notaOficialDiscDiv(disc, divisao) {
+  const o = _notaOficial && _notaOficial[disc] && (_notaOficial[disc][divisao] || _notaOficial[disc][String(divisao)]);
+  if (!o || o.valor === null || o.valor === undefined || isNaN(Number(o.valor))) return null;
+  return o;
+}
+
 function selectDiscTri(tri) {
   window._discTriAtual = tri;
-  ['1','2','3','REC'].forEach(t => {
-    const btn = document.getElementById('discTriBtn' + (t==='REC'?'REC':t));
-    if (btn) btn.classList.toggle('active', String(t) === String(tri));
-  });
+  const wrap = document.getElementById('discTriBtns');
+  if (wrap) {
+    wrap.querySelectorAll('.disc-tri-btn').forEach(btn => {
+      btn.classList.toggle('active', String(btn.dataset.tri) === String(tri));
+    });
+  }
   renderDiscTrimestre();
 }
 
@@ -1359,42 +1409,60 @@ function renderDiscPage() {
   const disc = window._discAtual;
   const triData = (currentNotas[disc]) || {};
   const calDados = window._calDados || {};
+  const oficiais = (_notaOficial && _notaOficial[disc]) || {};
 
-  // ── ANUAL: notas ──
-  let totalNota = 0, maxNota = 0;
-  [1,2,3].forEach(t => {
-    (triData[t]||[]).forEach(n => {
-      const v = n.valor ?? n.nota;
-      if (v !== null && v !== undefined) totalNota += Number(v);
-      maxNota += Number(n.pontos) || 10;
-    });
-  });
-  const pctNotas = maxNota > 0 ? (totalNota / maxNota) * 100 : 0;
-  document.getElementById('discNotasAnuaisVal').textContent = `${totalNota % 1 === 0 ? totalNota : totalNota.toFixed(1)}/${maxNota % 1 === 0 ? maxNota : maxNota.toFixed(1)}`;
-  document.getElementById('discNotasAnuaisBar').style.width = Math.min(pctNotas,100) + '%';
-  document.getElementById('discNotasAnuaisPct').textContent = pctNotas.toFixed(1).replace('.',',') + '%';
+  // Resultado anual: NÃO soma componentes nem divisões. Só exibe se houver oficiais.
+  const keysOf = Object.keys(oficiais).sort((a,b) => Number(a) - Number(b));
+  if (!keysOf.length) {
+    document.getElementById('discNotasAnuaisVal').textContent = '—';
+    document.getElementById('discNotasAnuaisBar').style.width = '0%';
+    document.getElementById('discNotasAnuaisPct').textContent = 'Não informada';
+  } else if (keysOf.length === 1) {
+    document.getElementById('discNotasAnuaisVal').textContent = fmtNota(oficiais[keysOf[0]].valor);
+    document.getElementById('discNotasAnuaisBar').style.width = '0%';
+    document.getElementById('discNotasAnuaisPct').textContent = 'Nota oficial · ' + rotuloDivisao(keysOf[0]);
+  } else {
+    document.getElementById('discNotasAnuaisVal').textContent = keysOf.length + ' div.';
+    document.getElementById('discNotasAnuaisBar').style.width = '0%';
+    document.getElementById('discNotasAnuaisPct').textContent = 'Oficiais por divisão (sem média local)';
+  }
 
-  // ── ANUAL: faltas ──
-  let totalFaltas = 0, totalAulas = 0;
+  let totalFaltas = 0, denominador = 0;
   Object.values(calDados).forEach(aulasDia => {
     aulasDia.forEach(a => {
-      if (a.disciplina === disc) {
-        if (a.status === 'falta') totalFaltas++;
-        if (a.status !== 'aguardando') totalAulas++;
-      }
+      if (a.disciplina !== disc) return;
+      if (a.status === 'falta') totalFaltas++;
+      if (a.status === 'presente' || a.status === 'falta' || a.status === 'abonada') denominador++;
     });
   });
-  // Total de aulas lançadas (presente + falta) para o denominador de faltas
-  const denominadorFaltas = Object.values(calDados).reduce((acc, aulasDia) => {
-    return acc + aulasDia.filter(a => a.disciplina === disc && a.status !== 'aguardando').length;
-  }, 0);
-  const pctFaltas = denominadorFaltas > 0 ? (totalFaltas / denominadorFaltas) * 100 : 0;
-  document.getElementById('discFaltasAnuaisVal').textContent = `${totalFaltas}/${denominadorFaltas}`;
-  document.getElementById('discFaltasAnuaisBar').style.width = Math.min(pctFaltas,100) + '%';
-  document.getElementById('discFaltasAnuaisPct').textContent = pctFaltas.toFixed(1).replace('.',',') + '%';
+  if (denominador > 0) {
+    const pctFaltas = (totalFaltas / denominador) * 100;
+    document.getElementById('discFaltasAnuaisVal').textContent = totalFaltas + '/' + denominador;
+    document.getElementById('discFaltasAnuaisBar').style.width = Math.min(pctFaltas, 100) + '%';
+    document.getElementById('discFaltasAnuaisPct').textContent = pctFaltas.toFixed(1).replace('.', ',') + '%';
+  } else {
+    document.getElementById('discFaltasAnuaisVal').textContent = '—';
+    document.getElementById('discFaltasAnuaisBar').style.width = '0%';
+    document.getElementById('discFaltasAnuaisPct').textContent = 'Sem lançamento';
+  }
 
-  // Reseta abas para 1º tri
-  selectDiscTri(1);
+  const chaves = new Set([
+    ...Object.keys(triData),
+    ...Object.keys(oficiais),
+    ...(_divisoesOrdem || [])
+  ]);
+  const ordens = [...chaves].filter(k => k !== '' && k != null).sort((a,b) => Number(a) - Number(b));
+  const wrap = document.getElementById('discTriBtns');
+  if (wrap) {
+    if (!ordens.length) {
+      wrap.innerHTML = '<span style="font-size:12px;color:var(--muted)">Nenhuma divisão com dados</span>';
+    } else {
+      wrap.innerHTML = ordens.map((t, i) =>
+        '<button class="disc-tri-btn' + (i===0?' active':'') + '" data-tri="' + escHtml(String(t)) + '" onclick="selectDiscTri(\'' + escHtml(String(t)) + '\')">' + escHtml(rotuloDivisao(t)) + '</button>'
+      ).join('');
+    }
+  }
+  selectDiscTri(ordens.length ? ordens[0] : null);
 }
 
 function renderDiscTrimestre() {
@@ -1403,88 +1471,85 @@ function renderDiscTrimestre() {
   const triData = (currentNotas[disc]) || {};
   const calDados = window._calDados || {};
 
-  // ── Atividades avaliativas ──
-  const notas = (tri === 'REC') ? [] : (triData[tri] || []);
-  let somaNotas = 0, somaPontos = 0;
-  notas.forEach(n => {
-    const v = n.valor ?? n.nota;
-    if (v !== null && v !== undefined) somaNotas += Number(v);
-    somaPontos += Number(n.pontos) || 10;
-  });
-  document.getElementById('discAtivTotal').textContent = `${somaNotas % 1 === 0 ? somaNotas : somaNotas.toFixed(1)}/${somaPontos % 1 === 0 ? somaPontos : somaPontos.toFixed(1)}`;
+  // Componentes de referência: NUNCA incluir avaliação __NOTA_FINAL__ (não é componente)
+  const bruto = (tri == null || tri === '') ? [] : (triData[tri] || triData[String(tri)] || []);
+  const notas = bruto.filter(n => !isNotaFinalAval({ nome: n.tipo }) && !(n._isNotaFinal));
+
+  const oficial = notaOficialDiscDiv(disc, tri);
+  document.getElementById('discAtivTotal').textContent = oficial ? fmtNota(oficial.valor) : '—';
 
   const atLista = document.getElementById('discAtivList');
+  let html = '';
+  if (oficial) {
+    const origemLabel = oficial.origem === 'notas_confirmadas'
+      ? 'Nota final confirmada (SIPRO+/SIREDE)'
+      : 'Total oficial da divisão (SIPRO+/SIREDE)';
+    html += '<div style="margin:0 0 12px;padding:10px 12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12px;color:#1D4ED8;font-weight:600">'
+      + origemLabel + ': <strong style="font-size:15px">' + fmtNota(oficial.valor) + '</strong></div>';
+  } else {
+    html += '<div style="margin:0 0 12px;padding:10px 12px;background:#F8FAFC;border:1px solid var(--border);border-radius:10px;font-size:12px;color:var(--muted);font-weight:600">'
+      + 'Nota final desta divisão: Não informada</div>';
+  }
+
   if (!notas.length) {
-    atLista.innerHTML = `<div style="padding:24px;text-align:center;color:var(--muted)">
-      <i class="fas fa-clipboard" style="font-size:32px;margin-bottom:10px;display:block;color:var(--border)"></i>
-      <div style="font-size:13px;font-weight:600">Sem notas registradas</div>
-    </div>`;
+    html += '<div style="padding:16px;text-align:center;color:var(--muted)">'
+      + '<i class="fas fa-clipboard" style="font-size:28px;margin-bottom:8px;display:block;color:var(--border)"></i>'
+      + '<div style="font-size:13px;font-weight:600">Sem avaliações de referência nesta divisão</div></div>';
   } else {
     const rows = notas.map(n => {
       const v = n.valor ?? n.nota;
-      const pts = Number(n.pontos) || 10;
-      const valStr = v !== null && v !== undefined ? `${Number(v).toFixed(1).replace('.',',')}/${pts % 1 === 0 ? pts : pts.toFixed(1)}` : '—';
-      return `<tr>
-        <td style="color:var(--ink2)">${escHtml(n.tipo || 'Nota')}</td>
-        <td style="text-align:right;font-weight:700;color:var(--ink)">${valStr}</td>
-      </tr>`;
+      const pts = (n.pontos !== null && n.pontos !== undefined && n.pontos !== '') ? Number(n.pontos) : null;
+      let valStr = '—';
+      if (n.nao_realizado) valStr = 'N.R.';
+      else if (n.ausente) valStr = 'Ausente';
+      else if (v !== null && v !== undefined && v !== '' && !isNaN(Number(v))) {
+        valStr = (pts != null && !isNaN(pts)) ? (fmtNota(v) + '/' + fmtNota(pts)) : fmtNota(v);
+      }
+      const recPar = (n.recuperacao_paralela !== null && n.recuperacao_paralela !== undefined && n.recuperacao_paralela !== '')
+        ? ' <span style="font-size:10px;color:#0F766E">(' + (Number(n.recuperacao_paralela)>=0?'+':'') + fmtNota(n.recuperacao_paralela) + ' rec.par.)</span>' : '';
+      const label = nomeExibicaoAval(n.tipo);
+      return '<tr><td style="color:var(--ink2)">' + escHtml(label) + '</td>'
+        + '<td style="text-align:right;font-weight:700;color:var(--ink)">' + valStr + recPar + '</td></tr>';
     }).join('');
-    const totalRow = `<tr class="disc-ativ-total-row">
-      <td style="font-weight:700;color:var(--ink)">Total:</td>
-      <td style="text-align:right;font-weight:800;color:var(--primary)">${somaNotas % 1 === 0 ? somaNotas : somaNotas.toFixed(1)}</td>
-    </tr>`;
-    atLista.innerHTML = `<table class="disc-ativ-table">
-      <thead><tr><th>Avaliação</th><th style="text-align:right">Nota</th></tr></thead>
-      <tbody>${rows}${totalRow}</tbody>
-    </table>`;
+    // SEM linha de "Total" somando componentes
+    html += '<div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em">Componentes (referência — não são a nota final)</div>'
+      + '<table class="disc-ativ-table"><thead><tr><th>Avaliação</th><th style="text-align:right">Nota</th></tr></thead>'
+      + '<tbody>' + rows + '</tbody></table>';
   }
+  atLista.innerHTML = html;
 
-  // ── Faltas por trimestre ──
-  // Mapeia trimestre → datas das aulas dessa disciplina com falta
+  // Faltas: recorte anual da disciplina (sem inventar filtro por trimestre)
   const faltasDatas = [];
   Object.entries(calDados).forEach(([data, aulasDia]) => {
     aulasDia.forEach(a => {
-      if (a.disciplina === disc && a.status === 'falta') {
-        faltasDatas.push(data);
-      }
+      if (a.disciplina === disc && a.status === 'falta') faltasDatas.push(data);
     });
   });
   faltasDatas.sort();
-
-  // Para trimestre: filtra por período (trimestre 1=Jan-Abr, 2=Mai-Ago, 3=Set-Dez aproximadamente)
-  // Como não temos as datas exatas dos trimestres, mostra todas as faltas quando tri=REC ou mostra todas
-  // (igual às imagens que mostram tudo no 1º tri também)
-  const faltasExibir = tri === 'REC' ? [] : faltasDatas;
-
-  const faltasTotal = document.getElementById('discFaltasTotal');
-  const faltasLista = document.getElementById('discFaltasList');
   const faltasPorDia = {};
-  faltasExibir.forEach(d => { faltasPorDia[d] = (faltasPorDia[d]||0)+1; });
+  faltasDatas.forEach(d => { faltasPorDia[d] = (faltasPorDia[d]||0)+1; });
   const diasComFalta = Object.keys(faltasPorDia).sort();
+  const denom = Object.values(calDados).reduce((acc, aulasDia) =>
+    acc + aulasDia.filter(a => a.disciplina === disc && (a.status === 'presente' || a.status === 'falta' || a.status === 'abonada')).length, 0);
 
-  faltasTotal.textContent = `${faltasExibir.length}/${Object.values(calDados).reduce((acc, aulasDia) => acc + aulasDia.filter(a => a.disciplina === disc && a.status !== 'aguardando').length, 0)}`;
-
+  document.getElementById('discFaltasTotal').textContent = denom > 0 ? (faltasDatas.length + '/' + denom) : '—';
+  const faltasLista = document.getElementById('discFaltasList');
   if (!diasComFalta.length) {
-    faltasLista.innerHTML = `<div style="padding:18px;text-align:center;color:var(--success);font-size:13px;font-weight:700">
-      <i class="fas fa-check-circle" style="margin-right:6px"></i>Sem faltas neste período
-    </div>`;
+    faltasLista.innerHTML = '<div style="padding:18px;text-align:center;color:var(--success);font-size:13px;font-weight:700">'
+      + '<i class="fas fa-check-circle" style="margin-right:6px"></i>Sem faltas registradas</div>';
   } else {
     const rows = diasComFalta.map(d => {
-      const [a,m,dia] = d.split('-');
-      return `<tr>
-        <td>${dia}/${m}/${a}</td>
-        <td style="text-align:right;font-weight:700">${faltasPorDia[d]}</td>
-      </tr>`;
+      const p = d.split('-');
+      return '<tr><td>' + p[2] + '/' + p[1] + '/' + p[0] + '</td>'
+        + '<td style="text-align:right;font-weight:700">' + faltasPorDia[d] + '</td></tr>';
     }).join('');
-    faltasLista.innerHTML = `<table class="disc-faltas-table">
-      <thead><tr><th>Datas</th><th style="text-align:right">Faltas</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table>`;
+    faltasLista.innerHTML = '<table class="disc-faltas-table"><thead><tr><th>Datas</th><th style="text-align:right">Faltas</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
 }
 
 
 // ===== NOTAS =====
+// Apresenta resultados oficiais. Nunca soma componentes como nota final.
 async function loadNotas() {
   const el = document.getElementById('notasDiscList');
   if (!currentUser.aluno_id || !currentTurma?.id) {
@@ -1492,44 +1557,115 @@ async function loadNotas() {
     return;
   }
 
-  // 1. Avaliações da turma
-  const {data:avaliacoes} = await api(`avaliacoes?turma_id=eq.${currentTurma.id}&select=id,nome,pontos,trimestre,tipo,professor_id,turma_disciplina_id`);
-  // 2. Notas do aluno
-  const {data:notas} = await api(`notas?aluno_id=eq.${currentUser.aluno_id}&select=*`);
+  const alunoId = currentUser.aluno_id;
+  const turmaId = currentTurma.id;
 
-  // 3. Disciplina de cada avaliação: via turma_disciplina_id (fixo, não muda com troca de professor)
-  const tdIds = [...new Set((avaliacoes||[]).map(a=>a.turma_disciplina_id).filter(Boolean))];
+  const {data:avaliacoes} = await api('avaliacoes?turma_id=eq.' + turmaId + '&select=id,nome,pontos,trimestre,tipo,professor_id,turma_disciplina_id');
+  const {data:notas} = await api('notas?aluno_id=eq.' + alunoId + '&select=*');
+
+  const tdIds = [...new Set((avaliacoes||[]).map(a => a.turma_disciplina_id).filter(Boolean))];
   let discPorTd = {};
   if (tdIds.length) {
-    const {data:tds} = await api(`turma_disciplinas?id=in.(${tdIds.join(',')})&select=id,disciplinas(nome)`);
-    (tds||[]).forEach(td => { discPorTd[td.id] = td.disciplinas?.nome || 'Sem disciplina'; });
+    const {data:tds} = await api('turma_disciplinas?id=in.(' + tdIds.join(',') + ')&select=id,disciplina_id,disciplinas(nome)');
+    (tds||[]).forEach(td => { discPorTd[td.id] = (td.disciplinas && td.disciplinas.nome) || 'Sem disciplina'; });
   }
 
-  // 4. Organizar: disciplina > trimestre > notas
+  // Oficiais
+  let confirmadas = [];
+  {
+    let r = await api('notas_confirmadas?aluno_id=eq.' + alunoId + '&turma_id=eq.' + turmaId + '&select=aluno_id,turma_disciplina_id,trimestre,nota_final,soma_original');
+    if (r.error) r = await api('notas_confirmadas?aluno_id=eq.' + alunoId + '&select=aluno_id,turma_disciplina_id,trimestre,nota_final,soma_original');
+    confirmadas = r.data || [];
+  }
+
+  let totais = [];
+  {
+    const q = tdIds.length
+      ? ('totais_disciplina_trimestre?aluno_id=eq.' + alunoId + '&turma_disciplina_id=in.(' + tdIds.join(',') + ')&select=aluno_id,turma_disciplina_id,disciplina_id,trimestre,total,origem')
+      : ('totais_disciplina_trimestre?aluno_id=eq.' + alunoId + '&select=aluno_id,turma_disciplina_id,disciplina_id,trimestre,total,origem');
+    const r = await api(q);
+    if (!r.error) totais = r.data || [];
+  }
+
   currentNotas = {};
+  _discTdIds = {};
+  _notaOficial = {};
+
   (notas||[]).forEach(n => {
-    const av = (avaliacoes||[]).find(a=>a.id===n.avaliacao_id);
+    const av = (avaliacoes||[]).find(a => a.id === n.avaliacao_id);
     if (!av) return;
-    const disc = discPorTd[av.turma_disciplina_id] || av.tipo || 'Sem disciplina';
-    const tri = av.trimestre || 1;
+    // Avaliação sintética de nota final NÃO entra como componente (nem na soma, nem na lista)
+    if (isNotaFinalAval(av)) return;
+    const disc = discPorTd[av.turma_disciplina_id] || 'Sem disciplina';
+    if (av.trimestre === null || av.trimestre === undefined || av.trimestre === '') return;
+    const tri = av.trimestre;
     if (!currentNotas[disc]) currentNotas[disc] = {};
     if (!currentNotas[disc][tri]) currentNotas[disc][tri] = [];
-    // campo real é n.nota (não n.valor)
+    if (av.turma_disciplina_id) {
+      if (!_discTdIds[disc]) _discTdIds[disc] = new Set();
+      _discTdIds[disc].add(av.turma_disciplina_id);
+    }
     currentNotas[disc][tri].push({
       ...n,
       valor: n.nota,
-      tipo: av.nome || av.tipo || '—',
-      pontos: av.pontos || 10
+      tipo: nomeExibicaoAval(av), // nunca grava __NOTA_FINAL__ no rótulo
+      pontos: (av.pontos !== null && av.pontos !== undefined) ? av.pontos : null,
+      _isNotaFinal: false
     });
   });
 
-  window._avaliacoes = avaliacoes||[];
+  const setOficial = (disc, tri, valor, origem) => {
+    if (disc == null || tri == null || tri === '') return;
+    if (valor === null || valor === undefined || isNaN(Number(valor))) return;
+    if (!_notaOficial[disc]) _notaOficial[disc] = {};
+    const atual = _notaOficial[disc][tri];
+    if (atual && atual.origem === 'notas_confirmadas' && origem !== 'notas_confirmadas') return;
+    _notaOficial[disc][tri] = { valor: Number(valor), origem };
+  };
+
+  (confirmadas||[]).forEach(c => {
+    const disc = discPorTd[c.turma_disciplina_id];
+    if (!disc) return;
+    setOficial(disc, c.trimestre, c.nota_final, 'notas_confirmadas');
+    if (c.turma_disciplina_id) {
+      if (!_discTdIds[disc]) _discTdIds[disc] = new Set();
+      _discTdIds[disc].add(c.turma_disciplina_id);
+    }
+  });
+  (totais||[]).forEach(t => {
+    const disc = discPorTd[t.turma_disciplina_id];
+    if (!disc) return;
+    setOficial(disc, t.trimestre, t.total, 'totais_disciplina_trimestre');
+  });
+
+  // Também: se existir avaliação __NOTA_FINAL__ com nota em `notas` e recuperacao_paralela = nota final
+  // (contrato SIDED: nota = soma, recuperacao_paralela = nota final confirmada na tela de lançamento)
+  // NÃO usamos isso como primário — preferimos notas_confirmadas. Só como último recurso se já houver valor em notas_confirmadas não.
+  // Na prática o SIDED grava em notas_confirmadas; não reintroduzimos soma.
+
+  const ordens = new Set();
+  Object.values(currentNotas).forEach(m => Object.keys(m).forEach(k => { const n = Number(k); if (!isNaN(n)) ordens.add(n); }));
+  Object.values(_notaOficial).forEach(m => Object.keys(m).forEach(k => { const n = Number(k); if (!isNaN(n)) ordens.add(n); }));
+  _divisoesOrdem = [...ordens].sort((a,b) => a - b);
+
+  window._avaliacoes = avaliacoes || [];
+  atualizarFiltroDivisoes();
   renderNotas();
 }
 
-// ── Estado filtros da lista de notas ──
-let _notasTriFiltro = 0;   // 0=todos, 1/2/3
-let _notasOrd = 'menor';   // menor|maior|alfa
+function atualizarFiltroDivisoes() {
+  const dd = document.getElementById('notasTriDropdown');
+  if (!dd) return;
+  let html = '<div class="notas-tri-opt" onclick="setNotasTri(0,\'Todas as divisões\')">Todas as divisões</div>';
+  (_divisoesOrdem||[]).forEach(o => {
+    const lab = rotuloDivisao(o);
+    html += '<div class="notas-tri-opt" onclick="setNotasTri(' + o + ',\'' + escHtml(lab).replace(/'/g, "\\'") + '\')">' + escHtml(lab) + '</div>';
+  });
+  dd.innerHTML = html;
+}
+
+let _notasTriFiltro = 0;
+let _notasOrd = 'alfa';
 
 function toggleNotasTriDropdown() {
   const d = document.getElementById('notasTriDropdown');
@@ -1556,12 +1692,11 @@ function setNotasOrd(val, label) {
   renderNotasList();
 }
 
-// Fechar dropdowns ao clicar fora
 document.addEventListener('click', e => {
   if (!e.target.closest('#notasTriFilterBtn') && !e.target.closest('#notasTriDropdown'))
-    document.getElementById('notasTriDropdown')?.style && (document.getElementById('notasTriDropdown').style.display='none');
+    document.getElementById('notasTriDropdown') && (document.getElementById('notasTriDropdown').style.display = 'none');
   if (!e.target.closest('#notasOrdBtn') && !e.target.closest('#notasOrdDropdown'))
-    document.getElementById('notasOrdDropdown')?.style && (document.getElementById('notasOrdDropdown').style.display='none');
+    document.getElementById('notasOrdDropdown') && (document.getElementById('notasOrdDropdown').style.display = 'none');
 });
 
 function renderNotas() { renderNotasList(); }
@@ -1570,102 +1705,82 @@ function renderNotasList() {
   const el = document.getElementById('notasDiscList');
   const btnBoletim = document.getElementById('btnBoletim');
   const calDados = window._calDados || {};
-  const busca = (document.getElementById('notasBusca')?.value || '').trim().toLowerCase();
+  const busca = ((document.getElementById('notasBusca') && document.getElementById('notasBusca').value) || '').trim().toLowerCase();
 
-  // Coleta TODAS as disciplinas: das notas + do calendário
   const todasDisc = new Set([
-    ...Object.keys(currentNotas),
+    ...Object.keys(currentNotas || {}),
+    ...Object.keys(_notaOficial || {}),
     ...Object.values(calDados).flatMap(aulasDia => aulasDia.map(a => a.disciplina))
   ]);
-
   let disciplinas = [...todasDisc].filter(d => d && d !== 'Sem disciplina');
-
-  // Filtro de busca
   if (busca) disciplinas = disciplinas.filter(d => d.toLowerCase().includes(busca));
 
   if (!disciplinas.length) {
-    if(btnBoletim) btnBoletim.style.display='none';
-    el.innerHTML='<div class="empty-state"><i class="fas fa-book-open"></i><p>Nenhuma disciplina encontrada</p></div>';
+    if (btnBoletim) btnBoletim.style.display = 'none';
+    el.innerHTML = '<div class="empty-state"><i class="fas fa-book-open"></i><p>Nenhuma disciplina encontrada</p></div>';
     return;
   }
+  if (btnBoletim) btnBoletim.style.display = 'flex';
 
-  if(btnBoletim) btnBoletim.style.display='flex';
-
-  // Calcula notas e faltas por disciplina para ordenação e exibição
   const discData = disciplinas.map(disc => {
-    const triData = currentNotas[disc] || {};
-    // Notas: soma conforme filtro de tri
-    let somaNotas = 0, maxPontos = 0;
-    const tris = _notasTriFiltro === 0 ? [1,2,3] : [_notasTriFiltro];
-    tris.forEach(t => {
-      (triData[t]||[]).forEach(n => {
-        const v = n.valor ?? n.nota;
-        if (v !== null && v !== undefined) somaNotas += Number(v);
-        maxPontos += Number(n.pontos)||10;
-      });
-    });
-    // Faltas: conta do calendário
-    let faltas = 0, totalAulasLanc = 0, totalAulasDisc = 0;
+    let notaExibida = null;
+    let notaLabel = 'Nota oficial';
+    if (_notasTriFiltro === 0) {
+      const of = (_notaOficial && _notaOficial[disc]) || {};
+      const keys = Object.keys(of);
+      if (keys.length === 1) {
+        notaExibida = Number(of[keys[0]].valor);
+        notaLabel = rotuloDivisao(keys[0]);
+      } else if (keys.length > 1) {
+        notaExibida = null; // não sintetiza média
+        notaLabel = keys.length + ' divisões';
+      } else {
+        notaLabel = 'Não informada';
+      }
+    } else {
+      const o = notaOficialDiscDiv(disc, _notasTriFiltro);
+      if (o) notaExibida = Number(o.valor);
+      else notaLabel = 'Não informada';
+    }
+
+    let faltas = 0, totalAulasLanc = 0;
     Object.values(calDados).forEach(aulasDia => {
       aulasDia.forEach(a => {
         if (a.disciplina === disc) {
-          totalAulasDisc++;
           if (a.status === 'falta') faltas++;
-          if (a.status !== 'aguardando') totalAulasLanc++;
+          if (a.status === 'presente' || a.status === 'falta' || a.status === 'abonada') totalAulasLanc++;
         }
       });
     });
-    return { disc, somaNotas, maxPontos, faltas, totalAulasLanc, totalAulasDisc };
+    return { disc, notaExibida, notaLabel, faltas, totalAulasLanc };
   });
 
-  // Ordenação
-  if (_notasOrd === 'alfa') {
-    discData.sort((a,b) => a.disc.localeCompare(b.disc, 'pt-BR'));
-  } else if (_notasOrd === 'maior') {
-    discData.sort((a,b) => {
-      const pa = a.maxPontos > 0 ? a.somaNotas/a.maxPontos : 0;
-      const pb = b.maxPontos > 0 ? b.somaNotas/b.maxPontos : 0;
-      return pb - pa;
-    });
-  } else { // menor
-    discData.sort((a,b) => {
-      const pa = a.maxPontos > 0 ? a.somaNotas/a.maxPontos : 0;
-      const pb = b.maxPontos > 0 ? b.somaNotas/b.maxPontos : 0;
-      return pa - pb;
-    });
-  }
+  if (_notasOrd === 'alfa') discData.sort((a,b) => a.disc.localeCompare(b.disc, 'pt-BR'));
+  else if (_notasOrd === 'maior') discData.sort((a,b) => (b.notaExibida ?? -Infinity) - (a.notaExibida ?? -Infinity));
+  else discData.sort((a,b) => (a.notaExibida ?? Infinity) - (b.notaExibida ?? Infinity));
 
-  el.innerHTML = discData.map(({ disc, somaNotas, maxPontos, faltas, totalAulasLanc }) => {
-    const notaStr = `${somaNotas % 1 === 0 ? somaNotas : somaNotas.toFixed(1)}/${maxPontos % 1 === 0 ? maxPontos : maxPontos.toFixed(1)}`;
+  el.innerHTML = discData.map(({ disc, notaExibida, notaLabel, faltas, totalAulasLanc }) => {
+    const notaStr = notaExibida != null ? fmtNota(notaExibida) : '—';
     const faltaCor = faltas > 0 ? 'color:var(--primary)' : 'color:var(--success)';
-    return `<div class="disc-list-card" onclick="irParaDisciplina('${escHtml(disc)}')">
-      <div class="disc-list-card-top">
-        <div class="disc-list-icon"><i class="fas fa-chart-line"></i></div>
-        <div class="disc-list-nome">${escHtml(disc)}</div>
-        <div class="disc-list-arrow"><i class="fas fa-arrow-right" style="font-size:11px"></i></div>
-      </div>
-      <div class="disc-list-bottom">
-        <div>
-          <div class="disc-list-faltas-val" style="${faltaCor}">${faltas} ${faltas === 1 ? 'falta' : 'faltas'}</div>
-          <div class="disc-list-faltas-sub">de ${totalAulasLanc} aulas</div>
-        </div>
-        <div>
-          <div class="disc-list-notas-val">${notaStr}</div>
-          <div class="disc-list-notas-lbl">Notas</div>
-        </div>
-      </div>
-    </div>`;
+    const aulasSub = totalAulasLanc > 0 ? ('de ' + totalAulasLanc + ' aulas') : 'sem lançamento';
+    const discSafe = String(disc).replace(/\\/g,'\\\\').replace(/'/g, "\\'");
+    return '<div class="disc-list-card" onclick="irParaDisciplina(\'' + discSafe + '\')">'
+      + '<div class="disc-list-card-top">'
+      + '<div class="disc-list-icon"><i class="fas fa-chart-line"></i></div>'
+      + '<div class="disc-list-nome">' + escHtml(disc) + '</div>'
+      + '<div class="disc-list-arrow"><i class="fas fa-arrow-right" style="font-size:11px"></i></div>'
+      + '</div>'
+      + '<div class="disc-list-bottom"><div>'
+      + '<div class="disc-list-faltas-val" style="' + faltaCor + '">' + faltas + ' ' + (faltas === 1 ? 'falta' : 'faltas') + '</div>'
+      + '<div class="disc-list-faltas-sub">' + aulasSub + '</div></div><div>'
+      + '<div class="disc-list-notas-val">' + notaStr + '</div>'
+      + '<div class="disc-list-notas-lbl">' + escHtml(notaLabel) + '</div>'
+      + '</div></div></div>';
   }).join('');
 }
 
-function mediaTri(notas) {
-  const valid = notas.filter(n=>(n.valor??n.nota)!==null&&(n.valor??n.nota)!==undefined&&!isNaN(Number(n.valor??n.nota)));
-  if (!valid.length) return null;
-  const soma = valid.reduce((s,n)=>s+Number(n.valor??n.nota),0);
-  return soma/valid.length;
-}
+function selectTri(tri) { /* legado */ }
 
-function selectTri(tri) { /* legado — não usado */ }
 
 // ===== TURMA =====
 async function loadTurmaAlunos() {
@@ -1732,62 +1847,52 @@ function preencherPerfil() {
 }
 
 // ===== BOLETIM PDF =====
+// Só notas oficiais por divisão. Sem pesos, média ou situação inventadas.
 async function gerarBoletimPDF() {
   const btn = document.getElementById('btnBoletim');
-  btn.disabled=true;
-  btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> Gerando PDF...';
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando PDF...';
   try {
-    const nome = currentAluno?.nome_completo||currentUser.nome||'Aluno';
-    const pesos={1:30,2:30,3:40};
-    const disciplinas=Object.keys(currentNotas).sort();
+    const nome = (currentAluno && currentAluno.nome_completo) || (currentUser && currentUser.nome) || 'Aluno';
+    const divs = (_divisoesOrdem && _divisoesOrdem.length) ? _divisoesOrdem : [];
+    const disciplinas = [...new Set([
+      ...Object.keys(currentNotas || {}),
+      ...Object.keys(_notaOficial || {})
+    ])].filter(d => d && d !== 'Sem disciplina').sort((a,b) => a.localeCompare(b, 'pt-BR'));
 
-    const rows = disciplinas.map(disc=>{
-      const triData=currentNotas[disc];
-      const medias={};
-      [1,2,3].forEach(t=>{medias[t]=triData[t]?mediaTri(triData[t]):null});
-      let mgeral=null;
-      let soma=0,pt=0;
-      [1,2,3].forEach(t=>{if(medias[t]!==null){soma+=medias[t]*(pesos[t]/100);pt+=pesos[t]/100;}});
-      if(pt>0) mgeral=soma/pt;
-      const sit=mgeral===null?'—':mgeral>=6?'Aprovado':mgeral>=4?'Atenção':'Reprovado';
-      const cor=mgeral===null?'#94A3B8':mgeral>=6?'#10B981':mgeral>=4?'#F59E0B':'#EF4444';
-      return `<tr>
-        <td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:13px;font-weight:600;color:#0F172A">${escHtml(disc)}</td>
-        ${[1,2,3].map(t=>`<td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:13px;font-weight:700;color:${medias[t]!==null?(medias[t]>=6?'#10B981':medias[t]>=4?'#F59E0B':'#EF4444'):'#94A3B8'}">${medias[t]!==null?medias[t].toFixed(1):'—'}</td>`).join('')}
-        <td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:14px;font-weight:800;color:${cor}">${mgeral!==null?mgeral.toFixed(1):'—'}</td>
-        <td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:12px;font-weight:700;color:${cor}">${sit}</td>
-      </tr>`;
-    }).join('');
+    const headDivs = divs.length
+      ? divs.map(d => '<th style="padding:12px 10px;text-align:center;color:#fff;font-size:11px;font-weight:700">' + escHtml(rotuloDivisao(d)) + '</th>').join('')
+      : '<th style="padding:12px 10px;text-align:center;color:#fff;font-size:11px;font-weight:700">Nota oficial</th>';
 
-    document.getElementById('boletimPrintArea').innerHTML=`
-      <div style="font-family:'Plus Jakarta Sans',sans-serif;padding:28px">
-        <div style="text-align:center;border-bottom:3px solid #2563EB;padding-bottom:16px;margin-bottom:20px">
-          <div style="font-size:22px;font-weight:800;color:#2563EB;letter-spacing:-0.02em">Minha Vida Escolar</div>
-          <div style="font-size:13px;color:#64748B;margin-top:3px">${escHtml(currentEscola?.nome||'Escola')}</div>
-        </div>
-        <div style="background:#EFF6FF;border-radius:10px;padding:14px 18px;margin-bottom:20px">
-          <div style="font-size:16px;font-weight:800;color:#0F172A">${escHtml(nome)}</div>
-          <div style="font-size:12px;color:#64748B;margin-top:3px">
-            Turma: ${escHtml(currentTurma?.nome||'—')} &nbsp;·&nbsp; ${currentTurma?.turno||''} &nbsp;·&nbsp; Ano Letivo: ${currentTurma?.ano_letivo||new Date().getFullYear()}
-          </div>
-        </div>
-        <table style="width:100%;border-collapse:collapse;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden">
-          <thead>
-            <tr style="background:#1E3A8A">
-              <th style="padding:12px 14px;text-align:left;color:#fff;font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase">Disciplina</th>
-              <th style="padding:12px 14px;text-align:center;color:#fff;font-size:12px;font-weight:700">1º Tri<br><span style="font-size:10px;opacity:0.7">30pts</span></th>
-              <th style="padding:12px 14px;text-align:center;color:#fff;font-size:12px;font-weight:700">2º Tri<br><span style="font-size:10px;opacity:0.7">30pts</span></th>
-              <th style="padding:12px 14px;text-align:center;color:#fff;font-size:12px;font-weight:700">3º Tri<br><span style="font-size:10px;opacity:0.7">40pts</span></th>
-              <th style="padding:12px 14px;text-align:center;color:#fff;font-size:12px;font-weight:700">Média</th>
-              <th style="padding:12px 14px;text-align:center;color:#fff;font-size:12px;font-weight:700">Situação</th>
-            </tr>
-          </thead>
-          <tbody>${rows}</tbody>
-        </table>
-        <div style="margin-top:20px;font-size:11px;color:#94A3B8;text-align:right">
-          Gerado em ${new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})} · Minha Vida Escolar
-        </div>
-      </div>`;
+    const rows = disciplinas.map(disc => {
+      const cells = divs.length
+        ? divs.map(d => {
+            const o = notaOficialDiscDiv(disc, d);
+            const txt = o ? fmtNota(o.valor) : '—';
+            return '<td style="padding:10px 10px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:13px;font-weight:700;color:' + (o?'#0F172A':'#94A3B8') + '">' + txt + '</td>';
+          }).join('')
+        : '<td style="padding:10px 10px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:13px;color:#94A3B8">—</td>';
+      return '<tr><td style="padding:10px 14px;border-bottom:1px solid #E2E8F0;font-size:13px;font-weight:600;color:#0F172A">' + escHtml(disc) + '</td>' + cells + '</tr>';
+    }).join('') || ('<tr><td colspan="' + Math.max(2, divs.length + 1) + '" style="padding:16px;text-align:center;color:#94A3B8">Sem notas oficiais disponíveis</td></tr>');
+
+    document.getElementById('boletimPrintArea').innerHTML =
+      '<div style="font-family:\'Plus Jakarta Sans\',sans-serif;padding:28px">'
+      + '<div style="text-align:center;border-bottom:3px solid #2563EB;padding-bottom:16px;margin-bottom:20px">'
+      + '<div style="font-size:22px;font-weight:800;color:#2563EB;letter-spacing:-0.02em">Minha Vida Escolar</div>'
+      + '<div style="font-size:13px;color:#64748B;margin-top:3px">' + escHtml((currentEscola && currentEscola.nome) || 'Escola') + '</div></div>'
+      + '<div style="background:#EFF6FF;border-radius:10px;padding:14px 18px;margin-bottom:20px">'
+      + '<div style="font-size:16px;font-weight:800;color:#0F172A">' + escHtml(nome) + '</div>'
+      + '<div style="font-size:12px;color:#64748B;margin-top:3px">Turma: ' + escHtml((currentTurma && currentTurma.nome) || '—')
+      + ' &nbsp;·&nbsp; ' + ((currentTurma && currentTurma.turno) || '') + ' &nbsp;·&nbsp; Ano Letivo: '
+      + ((currentTurma && currentTurma.ano_letivo) || new Date().getFullYear()) + '</div></div>'
+      + '<p style="font-size:11px;color:#64748B;margin:0 0 12px">Notas finais oficiais por divisão (SIPRO+/SIREDE). Sem média ou situação calculadas neste portal.</p>'
+      + '<table style="width:100%;border-collapse:collapse;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden">'
+      + '<thead><tr style="background:#1E3A8A">'
+      + '<th style="padding:12px 14px;text-align:left;color:#fff;font-size:12px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase">Disciplina</th>'
+      + headDivs + '</tr></thead><tbody>' + rows + '</tbody></table>'
+      + '<div style="margin-top:20px;font-size:11px;color:#94A3B8;text-align:right">Gerado em '
+      + new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})
+      + ' · Minha Vida Escolar</div></div>';
 
     const {jsPDF}=window.jspdf;
     const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
@@ -1806,6 +1911,7 @@ async function gerarBoletimPDF() {
     btn.innerHTML='<i class="fas fa-file-pdf"></i> Baixar Boletim em PDF';
   }
 }
+
 
 // ===== NAV =====
 function showPage(id) {
