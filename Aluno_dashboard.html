@@ -3,7 +3,9 @@
 <head>
 <link rel="icon" href="sialuno_logo.png">
 </head>
-<meta charset="UTF-8">
+<link rel="icon" type="image/png" href="sialuno_logo.png"/>
+  <link rel="apple-touch-icon" href="sialuno_logo.png"/>
+  <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0F172A">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -11,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="SIALUNO">
 <link rel="apple-touch-icon" href="sialuno_logo.png">
 <link rel="icon" type="image/png" href="sialuno_logo.png">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest_sialuno.json">
 <title>SIALUNO — Portal do Aluno</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
@@ -1118,7 +1120,7 @@ async function loadFrequencia() {
   }
 
   // 1. Todas as aulas da turma
-  const {data:aulas} = await api(`aulas?turma_id=eq.${currentTurma.id}&select=id,data,nome,descricao,professor_id&order=data.asc`);
+  const {data:aulas} = await api(`aulas?turma_id=eq.${currentTurma.id}&select=id,data,nome,descricao,professor_id,turma_disciplina_id&order=data.asc`);
   if (!aulas || !aulas.length) { document.getElementById('calGrid').innerHTML='<p style="grid-column:span 7;text-align:center;padding:20px;color:var(--muted);font-size:13px">Nenhuma aula registrada</p>'; return; }
 
   // 2. Chamadas do aluno
@@ -1127,16 +1129,17 @@ async function loadFrequencia() {
   const chamadaMap = {};
   (chamadas||[]).forEach(c => chamadaMap[c.aula_id] = c.presente);
 
-  // 3. Disciplinas via professor_turmas
-  const profIds = [...new Set(aulas.map(a=>a.professor_id).filter(Boolean))];
-  let discPorProf = {}, profNomes = {};
-  if (profIds.length) {
-    const [{data:pt},{data:profs}] = await Promise.all([
-      api(`professor_turmas?turma_id=eq.${currentTurma.id}&professor_id=in.(${profIds.join(',')})&select=professor_id,disciplina`),
-      api(`professores?id=in.(${profIds.join(',')})&select=id,nome`)
-    ]);
-    (pt||[]).forEach(p => discPorProf[p.professor_id] = p.disciplina||'Sem disciplina');
-    (profs||[]).forEach(p => profNomes[p.id] = p.nome);
+  // 3. Disciplina e professor ATUAL de cada aula: via turma_disciplina_id.
+  //    Mostra sempre o professor vigente hoje na disciplina (turma_disciplinas.professor_id),
+  //    não quem operou o lançamento da aula (aulas.professor_id pode ser um professor antigo/substituto).
+  const tdIds = [...new Set(aulas.map(a=>a.turma_disciplina_id).filter(Boolean))];
+  let discPorTd = {}, profNomePorTd = {};
+  if (tdIds.length) {
+    const {data:tds} = await api(`turma_disciplinas?id=in.(${tdIds.join(',')})&select=id,disciplinas(nome),professores(nome)`);
+    (tds||[]).forEach(td => {
+      discPorTd[td.id] = td.disciplinas?.nome || 'Sem disciplina';
+      profNomePorTd[td.id] = td.professores?.nome || '—';
+    });
   }
 
   // 4. Agrupar por data: { "2026-03-12": [{aula, status}] }
@@ -1147,8 +1150,8 @@ async function loadFrequencia() {
     const status = a.id in chamadaMap ? (chamadaMap[a.id] ? 'presente' : 'falta') : 'aguardando';
     window._calDados[d].push({
       aula_id: a.id,
-      disciplina: discPorProf[a.professor_id]||'Sem disciplina',
-      professor: profNomes[a.professor_id]||'—',
+      disciplina: discPorTd[a.turma_disciplina_id]||'Sem disciplina',
+      professor: profNomePorTd[a.turma_disciplina_id]||'—',
       nome: a.nome||'',
       descricao: a.descricao||'',
       status
@@ -1312,7 +1315,7 @@ function irParaDisciplina(disciplinaNome) {
   // Preenche nome e professor
   document.getElementById('discNome').textContent = disciplinaNome;
 
-  // Acha o professor desta disciplina via professor_turmas / calDados
+  // Professor atual da disciplina (já vem de turma_disciplinas via calDados)
   let profNome = '—';
   if (window._calDados) {
     outer: for (const aulasDia of Object.values(window._calDados)) {
@@ -1490,16 +1493,16 @@ async function loadNotas() {
   }
 
   // 1. Avaliações da turma
-  const {data:avaliacoes} = await api(`avaliacoes?turma_id=eq.${currentTurma.id}&select=id,nome,pontos,trimestre,tipo,professor_id`);
+  const {data:avaliacoes} = await api(`avaliacoes?turma_id=eq.${currentTurma.id}&select=id,nome,pontos,trimestre,tipo,professor_id,turma_disciplina_id`);
   // 2. Notas do aluno
   const {data:notas} = await api(`notas?aluno_id=eq.${currentUser.aluno_id}&select=*`);
 
-  // 3. Disciplinas via professor_turmas
-  const profIds = [...new Set((avaliacoes||[]).map(a=>a.professor_id).filter(Boolean))];
-  let discPorProf = {};
-  if (profIds.length) {
-    const {data:pt} = await api(`professor_turmas?turma_id=eq.${currentTurma.id}&professor_id=in.(${profIds.join(',')})&select=professor_id,disciplina`);
-    (pt||[]).forEach(p => { discPorProf[p.professor_id] = p.disciplina || 'Sem disciplina'; });
+  // 3. Disciplina de cada avaliação: via turma_disciplina_id (fixo, não muda com troca de professor)
+  const tdIds = [...new Set((avaliacoes||[]).map(a=>a.turma_disciplina_id).filter(Boolean))];
+  let discPorTd = {};
+  if (tdIds.length) {
+    const {data:tds} = await api(`turma_disciplinas?id=in.(${tdIds.join(',')})&select=id,disciplinas(nome)`);
+    (tds||[]).forEach(td => { discPorTd[td.id] = td.disciplinas?.nome || 'Sem disciplina'; });
   }
 
   // 4. Organizar: disciplina > trimestre > notas
@@ -1507,7 +1510,7 @@ async function loadNotas() {
   (notas||[]).forEach(n => {
     const av = (avaliacoes||[]).find(a=>a.id===n.avaliacao_id);
     if (!av) return;
-    const disc = discPorProf[av.professor_id] || av.tipo || 'Sem disciplina';
+    const disc = discPorTd[av.turma_disciplina_id] || av.tipo || 'Sem disciplina';
     const tri = av.trimestre || 1;
     if (!currentNotas[disc]) currentNotas[disc] = {};
     if (!currentNotas[disc][tri]) currentNotas[disc][tri] = [];
@@ -1851,7 +1854,7 @@ init();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
+    navigator.serviceWorker.register('./sw_sialuno.js')
       .then(reg => console.log('[SW] Registrado:', reg.scope))
       .catch(err => console.warn('[SW] Falha:', err));
   });
