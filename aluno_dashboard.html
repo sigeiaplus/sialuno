@@ -287,10 +287,12 @@ body{
 }
 
 /* Dia de hoje — borda destacada */
+.cal-day.pendente{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}
+.cal-day.prevista{border:1px dashed #94A3B8;color:var(--muted)}
 .cal-day.hoje{
   box-shadow:0 0 0 2px var(--primary);
 }
-.cal-day.hoje:not(.presente):not(.falta):not(.aguardando){
+.cal-day.hoje:not(.presente):not(.falta):not(.aguardando):not(.pendente){
   background:var(--primary-light);color:var(--primary);font-weight:700;
 }
 
@@ -315,6 +317,8 @@ body{
 .cal-legend-dot.presente{background:#DCFCE7;border-color:#86EFAC}
 .cal-legend-dot.falta{background:#FEE2E2;border-color:#FCA5A5}
 .cal-legend-dot.aguardando{background:#F1F5F9;border-color:#CBD5E1}
+.cal-legend-dot.pendente{background:#FEF3C7;border-color:#FCD34D}
+.cal-legend-dot.prevista{border:1px dashed #94A3B8}
 .cal-legend-dot.hoje{background:var(--primary-light);border-color:var(--primary)}
 
 /* ===== DETALHE DO DIA ===== */
@@ -339,13 +343,16 @@ body{
 .disc-status-dot.presente{background:#16A34A}
 .disc-status-dot.falta{background:#DC2626}
 .disc-status-dot.aguardando{background:#94A3B8}
+.disc-status-dot.abonada,.disc-status-dot.pendente{background:#D97706}
+.disc-status-dot.prevista,.disc-status-dot.indisponivel{background:#CBD5E1}
 .disc-row-info{flex:1}
 .disc-row-nome{font-size:13px;font-weight:700;color:var(--ink)}
 .disc-row-prof{font-size:11px;color:var(--muted);margin-top:1px}
 .disc-row-status{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px}
 .disc-row-status.presente{background:#DCFCE7;color:#166534}
 .disc-row-status.falta{background:#FEE2E2;color:#991B1B}
-.disc-row-status.aguardando{background:#F1F5F9;color:#64748B}
+.disc-row-status.aguardando,.disc-row-status.prevista,.disc-row-status.indisponivel{background:#F1F5F9;color:#64748B}
+.disc-row-status.abonada,.disc-row-status.pendente{background:#FEF3C7;color:#92400E}
 .disc-row-chevron{font-size:11px;color:var(--muted)}
 
 .aula-detail{
@@ -723,6 +730,8 @@ body{
         <div class="cal-legend-item"><div class="cal-legend-dot presente"></div>Presença</div>
         <div class="cal-legend-item"><div class="cal-legend-dot falta"></div>Falta</div>
         <div class="cal-legend-item"><div class="cal-legend-dot aguardando"></div>Aguardando Lançamento</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot pendente"></div>Pendente de lançamento</div>
+        <div class="cal-legend-item"><div class="cal-legend-dot prevista"></div>Prevista</div>
         <div class="cal-legend-item"><div class="cal-legend-dot hoje"></div>Dia de hoje</div>
       </div>
     </div>
@@ -968,6 +977,53 @@ async function api(path, opts={}) {
   }
 }
 
+/** Lê todas as páginas. Lança erro em qualquer falha (nunca devolve lista parcial). */
+async function apiAll(path) {
+  const linhas = [];
+  const sep = path.includes('?') ? '&' : '?';
+  const ordem = /[?&]order=/.test(path) ? '' : '&order=id.asc';
+  for (;;) {
+    const {data, error} = await api(`${path}${sep}limit=1000&offset=${linhas.length}${ordem}`);
+    if (error || !Array.isArray(data)) {
+      console.error('[SIALUNO] Falha na consulta', path.split('?')[0], error);
+      throw new Error((error && error.message) || 'Falha ao consultar ' + path.split('?')[0]);
+    }
+    // Para só na página vazia: o servidor pode limitar a menos que o pedido
+    if (!data.length) return linhas;
+    linhas.push(...data);
+  }
+}
+
+const TAM_BLOCO = 80;
+/** Consulta um filtro in.(...) em blocos de até 80 IDs, 4 blocos por vez. */
+async function apiEmBlocos(ids, montarPath) {
+  const blocos = [];
+  for (let i = 0; i < ids.length; i += TAM_BLOCO) blocos.push(ids.slice(i, i + TAM_BLOCO));
+  const linhas = [];
+  for (let i = 0; i < blocos.length; i += 4) {
+    const partes = await Promise.all(blocos.slice(i, i + 4).map(b => apiAll(montarPath(b.join(',')))));
+    partes.forEach(p => linhas.push(...p));
+  }
+  return linhas;
+}
+
+/** Aviso visível acima de um elemento. Lista vazia remove o aviso. */
+function mostrarAviso(idAlvo, mensagens) {
+  const alvo = document.getElementById(idAlvo);
+  if (!alvo) return;
+  const id = idAlvo + 'Aviso';
+  let box = document.getElementById(id);
+  if (!mensagens.length) { if (box) box.remove(); return; }
+  if (!box) {
+    box = document.createElement('div');
+    box.id = id;
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'margin:0 0 12px;padding:10px 12px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;font-size:12px;color:#92400E;font-weight:600';
+    alvo.parentNode.insertBefore(box, alvo);
+  }
+  box.innerHTML = mensagens.map(m => '<div>⚠️ ' + escHtml(m) + '</div>').join('');
+}
+
 // ===== INIT =====
 async function init() {
   try {
@@ -1112,56 +1168,88 @@ document.getElementById('comModal').addEventListener('click', e => { if(e.target
 
 // ===== FREQUÊNCIA =====
 // Consome chamadas oficiais. falta_abonada não conta como falta. Sem % fictício.
+const STATUS_ROTULO = {
+  presente:'Presente', falta:'Falta', abonada:'Falta abonada', aguardando:'Aguardando lançamento',
+  pendente:'Pendente de lançamento', prevista:'Prevista', indisponivel:'Indisponível'
+};
+
+function normStatus(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toUpperCase();
+}
+
+/** Situação da aula para o aluno. null = cancelada (fora dos totais). */
+function classificarAula(statusAula, chamada) {
+  const st = normStatus(statusAula);
+  if (st.startsWith('CANCELAD')) return null;
+  // Chamada registrada tem prioridade; presente = null não é falta
+  if (chamada && chamada.presente === true) return 'presente';
+  if (chamada && chamada.presente === false) return chamada.falta_abonada === true ? 'abonada' : 'falta';
+  if (st === 'FUTURA') return 'prevista';
+  if (st === 'PENDENTE') return 'pendente';
+  if (!['LECIONADA','REALIZADA'].includes(st)) console.warn('[SIALUNO] Status de aula não reconhecido:', statusAula);
+  return 'aguardando';
+}
+
 async function loadFrequencia() {
-  if (!currentUser.aluno_id || !currentTurma?.id) {
+  const semDados = () => {
     document.getElementById('freqPct').textContent = '—';
     document.getElementById('freqPresencas').textContent = '—';
     document.getElementById('freqFaltas').textContent = '—';
+  };
+  window._calDados = {};
+  window._freqErro = false;
+  window._calAno = new Date().getFullYear();
+  window._calMes = new Date().getMonth();
+  if (!currentUser.aluno_id || !currentTurma?.id) { semDados(); return; }
+
+  const avisos = [];
+  let aulas;
+  try {
+    aulas = await apiAll(`aulas?turma_id=eq.${currentTurma.id}&select=id,data,nome,descricao,professor_id,turma_disciplina_id,status,divisao_id&order=data.asc,id.asc`);
+  } catch (e) {
+    window._freqErro = true;
+    semDados();
+    mostrarAviso('calGrid', ['Não foi possível carregar as aulas. Recarregue a página para tentar novamente.']);
+    renderCalendario();
+    renderNotasList();
     return;
   }
 
-  const {data:aulas} = await api(`aulas?turma_id=eq.${currentTurma.id}&select=id,data,nome,descricao,professor_id,turma_disciplina_id&order=data.asc`);
-  if (!aulas || !aulas.length) {
-    document.getElementById('calGrid').innerHTML='<p style="grid-column:span 7;text-align:center;padding:20px;color:var(--muted);font-size:13px">Nenhuma aula registrada</p>';
-    document.getElementById('freqPct').textContent = '—';
-    document.getElementById('freqPresencas').textContent = '—';
-    document.getElementById('freqFaltas').textContent = '—';
-    return;
-  }
-
-  const aulaIds = aulas.map(a=>a.id);
-  let rCh = await api(`chamadas?aluno_id=eq.${currentUser.aluno_id}&aula_id=in.(${aulaIds.join(',')})&select=aula_id,presente,falta_abonada`);
-  if (rCh.error) {
-    rCh = await api(`chamadas?aluno_id=eq.${currentUser.aluno_id}&aula_id=in.(${aulaIds.join(',')})&select=aula_id,presente`);
+  let chamadas = [];
+  try {
+    chamadas = await apiEmBlocos(aulas.map(a => a.id), ids =>
+      `chamadas?aluno_id=eq.${currentUser.aluno_id}&aula_id=in.(${ids})&select=id,aula_id,presente,falta_abonada`);
+  } catch (e) {
+    window._freqErro = true;
+    avisos.push('Não foi possível carregar as chamadas. Presenças e faltas estão indisponíveis — isso não significa zero faltas.');
   }
   const chamadaMap = {};
-  (rCh.data||[]).forEach(c => {
-    chamadaMap[c.aula_id] = { presente: c.presente, abonada: !!c.falta_abonada };
+  chamadas.forEach(c => {
+    const atual = chamadaMap[c.aula_id];
+    if (!atual || atual.presente === null || atual.presente === undefined) chamadaMap[c.aula_id] = c;
   });
 
   const tdIds = [...new Set(aulas.map(a=>a.turma_disciplina_id).filter(Boolean))];
   let discPorTd = {}, profNomePorTd = {};
-  if (tdIds.length) {
-    const {data:tds} = await api(`turma_disciplinas?id=in.(${tdIds.join(',')})&select=id,disciplinas(nome),professores(nome)`);
-    (tds||[]).forEach(td => {
+  try {
+    const tds = await apiEmBlocos(tdIds, ids => `turma_disciplinas?id=in.(${ids})&select=id,disciplinas(nome),professores(nome)`);
+    tds.forEach(td => {
       discPorTd[td.id] = td.disciplinas?.nome || 'Sem disciplina';
       profNomePorTd[td.id] = td.professores?.nome || '—';
     });
+  } catch (e) {
+    avisos.push('Não foi possível carregar os nomes das disciplinas.');
   }
 
-  window._calDados = {};
   aulas.forEach(a => {
-    const d = a.data;
+    let status = classificarAula(a.status, chamadaMap[a.id]);
+    if (status === null) return;
+    if (window._freqErro && status !== 'prevista') status = 'indisponivel';
+    const d = String(a.data || '').slice(0,10);
     if (!window._calDados[d]) window._calDados[d] = [];
-    let status = 'aguardando';
-    if (a.id in chamadaMap) {
-      const ch = chamadaMap[a.id];
-      if (ch.presente) status = 'presente';
-      else if (ch.abonada) status = 'abonada';
-      else status = 'falta';
-    }
     window._calDados[d].push({
       aula_id: a.id,
+      divisao_id: a.divisao_id || null,
       disciplina: discPorTd[a.turma_disciplina_id]||'Sem disciplina',
       professor: profNomePorTd[a.turma_disciplina_id]||'—',
       nome: a.nome||'',
@@ -1179,14 +1267,16 @@ async function loadFrequencia() {
     });
   });
   const totalLancado = totPresenca + totFalta + totAbonada;
-  document.getElementById('freqPct').textContent = totalLancado > 0
-    ? Math.round(((totPresenca + totAbonada) / totalLancado) * 100) + '%'
-    : '—';
-  document.getElementById('freqPresencas').textContent = String(totPresenca);
-  document.getElementById('freqFaltas').textContent = String(totFalta);
+  if (window._freqErro) semDados();
+  else {
+    document.getElementById('freqPct').textContent = totalLancado > 0
+      ? Math.round(((totPresenca + totAbonada) / totalLancado) * 100) + '%'
+      : '—';
+    document.getElementById('freqPresencas').textContent = String(totPresenca);
+    document.getElementById('freqFaltas').textContent = String(totFalta);
+  }
 
-  window._calAno = new Date().getFullYear();
-  window._calMes = new Date().getMonth();
+  mostrarAviso('calGrid', avisos);
   renderCalendario();
   renderNotasList();
 }
@@ -1224,13 +1314,12 @@ function renderCalendario() {
 
     let cls = '';
     if (aulasDia && aulasDia.length) {
-      const temFalta = aulasDia.some(a=>a.status==='falta');
-      const temPresente = aulasDia.some(a=>a.status==='presente');
-      const tudoAguardando = aulasDia.every(a=>a.status==='aguardando');
-      if (tudoAguardando) cls = 'aguardando';
-      else if (temFalta && !temPresente) cls = 'falta';
-      else if (temFalta && temPresente) cls = 'falta'; // qualquer falta = vermelho
-      else cls = 'presente';
+      const tem = st => aulasDia.some(a=>a.status===st);
+      if (tem('falta')) cls = 'falta'; // qualquer falta = vermelho
+      else if (tem('presente') || tem('abonada')) cls = 'presente';
+      else if (tem('pendente')) cls = 'pendente';
+      else if (tem('aguardando') || tem('indisponivel')) cls = 'aguardando';
+      else cls = 'prevista';
     }
     if (isHoje) cls += ' hoje';
 
@@ -1283,13 +1372,13 @@ function selDia(dateStr) {
         <div class="disc-row-nome">${escHtml(a.disciplina)}</div>
         <div class="disc-row-prof">Prof. ${escHtml(a.professor)}</div>
       </div>
-      <div class="disc-row-status ${a.status}">${a.status==='presente'?'Presente':a.status==='falta'?'Falta':a.status==='abonada'?'Abonada':'Aguardando'}</div>
+      <div class="disc-row-status ${a.status}">${STATUS_ROTULO[a.status]}</div>
       <i class="fas fa-chevron-right disc-row-chevron" style="margin-left:6px"></i>
     </div>
     <div class="aula-detail" id="aula_${i}_${dateStr.replace(/-/g,'')}" style="display:none">
       ${a.nome ? `<div class="aula-detail-title">Aula: ${escHtml(a.nome)}</div>` : ''}
       <div class="aula-detail-desc">${a.descricao ? escHtml(a.descricao) : '<em style="color:var(--muted)">Sem descrição cadastrada</em>'}</div>
-      ${a.status==='aguardando'?`<div style="font-size:12px;color:var(--muted);margin-top:8px;font-style:italic">(Aguardando lançamento de presença)</div>`:''}
+      ${['aguardando','pendente'].includes(a.status)?`<div style="font-size:12px;color:var(--muted);margin-top:8px;font-style:italic">(${STATUS_ROTULO[a.status]})</div>`:''}
       <button onclick="irParaDisciplina('${escHtml(a.disciplina)}')" class="btn-acessar-disc">
         <span>ACESSAR DISCIPLINA</span>
         <i class="fas fa-arrow-right-to-bracket"></i>
@@ -1378,7 +1467,7 @@ function rotuloDivisao(ordem) {
   if (k === null) return 'Divisão';
   const cat = _divisoesCatalog[k];
   if (cat && cat.nome) return cat.nome;
-  return 'Divisão ' + k;
+  return [1,2,3].includes(k) ? k + 'º Trimestre' : 'Divisão ' + k;
 }
 
 function valorMaxDivisao(ordem) {
@@ -1416,37 +1505,24 @@ function notaOficialDiscDiv(disc, divisao) {
   return o;
 }
 
-/**
- * Escolhe o resultado oficial a exibir na lista.
- * - Filtro de uma divisão: só aquela divisão (ausência isolada).
- * - Todas as divisões: prefere a vigente SE tiver dado; senão qualquer divisão com total/nota oficial.
- * Nunca exige nota final em todas as divisões para mostrar a disciplina.
- */
-function melhorOficialDisc(disc, filtroDiv) {
-  if (!_notaOficial || !_notaOficial[disc]) return null;
-  const map = _notaOficial[disc];
-  if (filtroDiv !== null && filtroDiv !== undefined && filtroDiv !== 0 && filtroDiv !== '0') {
-    const o = notaOficialDiscDiv(disc, filtroDiv);
-    if (!o) return null;
-    return { ...o, divisao: normDivKey(filtroDiv) };
-  }
-  // Filtro "todas": vigente com dado, senão primeira divisão com dado (ordem crescente)
-  const vig = divisaoVigenteOrdem();
-  if (vig != null) {
-    const oV = notaOficialDiscDiv(disc, vig);
-    if (oV) return { ...oV, divisao: normDivKey(vig) };
-  }
-  const keys = Object.keys(map)
-    .map(normDivKey)
-    .filter(k => k !== null)
-    .sort((a, b) => Number(a) - Number(b));
-  for (const k of keys) {
-    const o = map[k];
-    if (o && o.valor !== null && o.valor !== undefined && !isNaN(Number(o.valor))) {
-      return { ...o, divisao: k };
-    }
-  }
-  return null;
+/** Cada divisão com seu próprio resultado oficial. Sem soma, média ou nota anual. */
+function resultadosPorDivisao(disc) {
+  return (_divisoesOrdem || []).map(ordem => ({ ordem, oficial: notaOficialDiscDiv(disc, ordem) }));
+}
+
+function textoNotaDivisao(ordem, oficial) {
+  if (window._notasErro) return 'Indisponível';
+  if (!oficial) return 'Não registrada';
+  return fmtNotaDe(oficial.valor, valorMaxDivisao(ordem));
+}
+
+function htmlResumoDivisoes(disc) {
+  if (window._notasErro) return 'Indisponível';
+  return resultadosPorDivisao(disc).map(r =>
+    '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.7">'
+    + '<span style="color:var(--muted);font-weight:600">' + escHtml(rotuloDivisao(r.ordem)) + '</span>'
+    + '<span style="font-weight:800;white-space:nowrap">' + escHtml(textoNotaDivisao(r.ordem, r.oficial)) + '</span></div>'
+  ).join('') || 'Não registrada';
 }
 
 /**
@@ -1455,7 +1531,7 @@ function melhorOficialDisc(disc, filtroDiv) {
  * Não recalcula a partir de componentes.
  */
 function infoArredondamento(oficial) {
-  if (!oficial || oficial.origem !== 'notas_confirmadas') return null;
+  if (!oficial) return null;
   if (oficial.soma_original === null || oficial.soma_original === undefined || isNaN(Number(oficial.soma_original))) return null;
   if (oficial.valor === null || oficial.valor === undefined || isNaN(Number(oficial.valor))) return null;
   const soma = Number(oficial.soma_original);
@@ -1493,25 +1569,6 @@ function divisaoVigenteOrdem() {
   return ordens.length ? ordens[ordens.length - 1] : null;
 }
 
-/** Lista única de ordens (número), sem duplicar string/number. */
-function ordensDivisaoUnicas(extraKeys) {
-  const set = new Map();
-  const add = (k) => {
-    const n = normDivKey(k);
-    if (n === null) return;
-    if (!set.has(n)) set.set(n, n);
-  };
-  Object.keys(_divisoesCatalog || {}).forEach(add);
-  (_divisoesOrdem || []).forEach(add);
-  (extraKeys || []).forEach(add);
-  return [...set.keys()].sort((a,b) => {
-    const na = Number(a), nb = Number(b);
-    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
-    return String(a).localeCompare(String(b));
-  });
-}
-
-
 function selectDiscTri(tri) {
   window._discTriAtual = tri;
   const wrap = document.getElementById('discTriBtns');
@@ -1534,23 +1591,14 @@ function toggleDiscAccordion(bodyId, chevId) {
 
 function renderDiscPage() {
   const disc = window._discAtual;
-  const triData = (currentNotas[disc]) || {};
   const calDados = window._calDados || {};
-  const oficiais = (_notaOficial && _notaOficial[disc]) || {};
 
-  // KPI: prefere divisão vigente com dado; senão qualquer oficial da disciplina (não exige nota final)
-  const ofBest = melhorOficialDisc(disc, 0);
-  if (ofBest) {
-    const maxB = valorMaxDivisao(ofBest.divisao);
-    const txt = fmtNotaDe(ofBest.valor, maxB);
-    document.getElementById('discNotasAnuaisVal').textContent = txt || fmtNota(ofBest.valor) || 'Não registrada';
-    document.getElementById('discNotasAnuaisBar').style.width = (maxB > 0 ? Math.min(100, (Number(ofBest.valor) / maxB) * 100) : 0) + '%';
-    document.getElementById('discNotasAnuaisPct').textContent = rotuloDivisao(ofBest.divisao);
-  } else {
-    document.getElementById('discNotasAnuaisVal').textContent = 'Não registrada';
-    document.getElementById('discNotasAnuaisBar').style.width = '0%';
-    document.getElementById('discNotasAnuaisPct').textContent = 'Sem resultado oficial lançado';
-  }
+  // Card anual: não há nota anual oficial; mostra cada divisão separadamente
+  const valAnual = document.getElementById('discNotasAnuaisVal');
+  valAnual.style.fontSize = 'inherit';
+  valAnual.innerHTML = htmlResumoDivisoes(disc);
+  document.getElementById('discNotasAnuaisBar').parentNode.style.display = 'none';
+  document.getElementById('discNotasAnuaisPct').textContent = 'Sem nota anual oficial';
 
   let totalFaltas = 0, denominador = 0;
   Object.values(calDados).forEach(aulasDia => {
@@ -1560,7 +1608,7 @@ function renderDiscPage() {
       if (a.status === 'presente' || a.status === 'falta' || a.status === 'abonada') denominador++;
     });
   });
-  if (denominador > 0) {
+  if (denominador > 0 && !window._freqErro) {
     const pctFaltas = (totalFaltas / denominador) * 100;
     document.getElementById('discFaltasAnuaisVal').textContent = totalFaltas + '/' + denominador;
     document.getElementById('discFaltasAnuaisBar').style.width = Math.min(pctFaltas, 100) + '%';
@@ -1568,15 +1616,12 @@ function renderDiscPage() {
   } else {
     document.getElementById('discFaltasAnuaisVal').textContent = '—';
     document.getElementById('discFaltasAnuaisBar').style.width = '0%';
-    document.getElementById('discFaltasAnuaisPct').textContent = 'Sem lançamento';
+    document.getElementById('discFaltasAnuaisPct').textContent = window._freqErro ? 'Falha ao carregar' : 'Sem lançamento';
   }
 
-  // Abas: uma por ordem (id numérico), nome oficial do catálogo — sem duplicar
+  // Abas: uma por divisão, nome oficial do catálogo — sem duplicar
   const divVig = divisaoVigenteOrdem();
-  const ordens = ordensDivisaoUnicas([
-    ...Object.keys(triData),
-    ...Object.keys(oficiais)
-  ]);
+  const ordens = _divisoesOrdem;
   const wrap = document.getElementById('discTriBtns');
   if (wrap) {
     if (!ordens.length) {
@@ -1610,7 +1655,7 @@ function renderDiscTrimestre() {
     document.getElementById('discAtivTotal').textContent = fmtNotaDe(oficial.valor, maxDiv) || fmtNota(oficial.valor);
   } else {
     // Só esta divisão — não contamina outras
-    document.getElementById('discAtivTotal').textContent = 'Não registrada';
+    document.getElementById('discAtivTotal').textContent = window._notasErro ? 'Indisponível' : 'Não registrada';
   }
 
   const atLista = document.getElementById('discAtivList');
@@ -1624,6 +1669,8 @@ function renderDiscTrimestre() {
       + origemLabel + ': <strong style="font-size:15px">' + shown + '</strong></div>';
     // Arredondamento oficial (soma_original vs nota_final) — só se houver diferença
     html += htmlArredondamento(oficial);
+  } else if (window._notasErro) {
+    html += '<div style="margin:0 0 12px;font-size:12px;color:#92400E;font-weight:600">Não foi possível carregar as notas.</div>';
   } else {
     html += '<div style="margin:0 0 12px;padding:10px 12px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;font-size:12px;color:#92400E;font-weight:600">'
       + 'Resultado ainda não registrado para <strong>' + escHtml(rotuloDivisao(tri)) + '</strong>. Outras divisões não são afetadas.</div>';
@@ -1670,9 +1717,11 @@ function renderDiscTrimestre() {
   const denom = Object.values(calDados).reduce((acc, aulasDia) =>
     acc + aulasDia.filter(a => a.disciplina === disc && (a.status === 'presente' || a.status === 'falta' || a.status === 'abonada')).length, 0);
 
-  document.getElementById('discFaltasTotal').textContent = denom > 0 ? (faltasDatas.length + '/' + denom) : '—';
+  document.getElementById('discFaltasTotal').textContent = denom > 0 && !window._freqErro ? (faltasDatas.length + '/' + denom) : '—';
   const faltasLista = document.getElementById('discFaltasList');
-  if (!diasComFalta.length) {
+  if (window._freqErro) {
+    faltasLista.innerHTML = '<div style="padding:18px;text-align:center;color:#92400E;font-size:13px;font-weight:700">⚠️ Não foi possível carregar as faltas.</div>';
+  } else if (!diasComFalta.length) {
     faltasLista.innerHTML = '<div style="padding:18px;text-align:center;color:var(--success);font-size:13px;font-weight:700">'
       + '<i class="fas fa-check-circle" style="margin-right:6px"></i>Sem faltas registradas</div>';
   } else {
@@ -1688,8 +1737,34 @@ function renderDiscTrimestre() {
 
 // ===== NOTAS =====
 // Apresenta resultados oficiais. Nunca soma componentes como nota final.
+// Prioridade: totais_disciplina_trimestre; notas_confirmadas só quando não há total.
+
+/** Parâmetro da turma: matriz curricular do período letivo (mesmo contrato do SIPRO+/SIDED+). */
+async function resolverParametroId() {
+  const escolaId = currentTurma.escola_id;
+  const periodoId = currentTurma.periodo_letivo_id;
+  if (escolaId && periodoId) {
+    const matrizes = await apiAll(`matrizes_curriculares?escola_id=eq.${escolaId}&periodo_letivo_id=eq.${periodoId}&select=id,parametro_id,situacao`);
+    const comParam = matrizes.filter(m => m.parametro_id);
+    const ativas = comParam.filter(m => normStatus(m.situacao) === 'ATIVO');
+    const ids = [...new Set((ativas.length ? ativas : comParam).map(m => m.parametro_id))];
+    if (ids.length === 1) return ids[0];
+    if (ids.length > 1) return null; // ambíguo: não escolhe por conta própria
+  }
+  // Como no SIPRO+: um único parâmetro ativo aplicável à escola não é ambíguo
+  if (!escolaId) return null;
+  const params = await apiAll(`parametros?situacao=eq.Ativo&or=(escola_id.eq.${escolaId},escola_id.is.null)&select=id`);
+  return params.length === 1 ? params[0].id : null;
+}
+
 async function loadNotas() {
   const el = document.getElementById('notasDiscList');
+  window._notasErro = false;
+  currentNotas = {};
+  _discTdIds = {};
+  _notaOficial = {};
+  _divisoesCatalog = {};
+  _divisoesOrdem = [];
   if (!currentUser.aluno_id || !currentTurma?.id) {
     el.innerHTML = '<div class="empty-state"><i class="fas fa-star"></i><p>Sem notas disponíveis</p></div>';
     return;
@@ -1697,104 +1772,148 @@ async function loadNotas() {
 
   const alunoId = currentUser.aluno_id;
   const turmaId = currentTurma.id;
+  const avisos = [];
+  const semPar = new Set(); // registros oficiais sem correspondência
 
-  // Catálogo oficial de divisões (SIREDE) — nomes e valor máximo por divisão
-  _divisoesCatalog = {};
+  // Divisões do parâmetro da turma
+  let parametroId = null;
+  const porDivisaoId = {};
+  const inativas = new Set();
   try {
-    const escolaId = currentEscola && (currentEscola.id || currentEscola.escola_id);
-    let qDiv = 'divisoes?select=id,nome,ordem,recuperacao_final,situacao,data_inicio,data_fim,escola_id&order=ordem.asc';
-    if (escolaId) qDiv += '&escola_id=eq.' + escolaId;
-    const rDiv = await api(qDiv);
-    const divs = (!rDiv.error && rDiv.data) ? rDiv.data : [];
-    let rPd = await api('parametro_divisoes?select=divisao_id,ordem_divisao,valor_divisao,parametro_id,data_inicio,data_fim');
-    const pds = (!rPd.error && rPd.data) ? rPd.data : [];
-    const pdByDivId = {};
-    const pdByOrdem = {};
-    (pds || []).forEach(p => {
-      if (p.divisao_id) pdByDivId[p.divisao_id] = p;
-      const o = normDivKey(p.ordem_divisao);
-      if (o !== null) pdByOrdem[o] = p;
-    });
-    (divs || []).forEach(d => {
-      if (d.situacao && String(d.situacao).toLowerCase() !== 'ativo') return;
-      const ordem = normDivKey(d.ordem);
-      if (ordem === null) return;
-      const pd = pdByDivId[d.id] || pdByOrdem[ordem] || {};
-      _divisoesCatalog[ordem] = {
-        id: d.id,
-        nome: d.nome || ('Divisão ' + ordem),
-        ordem: ordem,
-        recuperacao_final: !!d.recuperacao_final,
-        valor_divisao: (pd.valor_divisao !== null && pd.valor_divisao !== undefined) ? Number(pd.valor_divisao) : null,
-        data_inicio: pd.data_inicio || d.data_inicio || null,
-        data_fim: pd.data_fim || d.data_fim || null
-      };
-    });
-    // Se divisoes veio vazio, monta a partir de parametro_divisoes + nomes genéricos
-    if (!Object.keys(_divisoesCatalog).length) {
-      (pds || []).forEach(p => {
-        const ordem = normDivKey(p.ordem_divisao);
+    parametroId = await resolverParametroId();
+    if (parametroId) {
+      const pds = await apiAll(`parametro_divisoes?parametro_id=eq.${parametroId}&select=divisao_id,ordem_divisao,valor_divisao,data_inicio,data_fim,divisoes(nome,ordem,recuperacao_final,situacao,data_inicio,data_fim)&order=ordem_divisao.asc`);
+      pds.forEach(pd => {
+        const d = pd.divisoes || {};
+        const ordem = normDivKey(pd.ordem_divisao ?? d.ordem);
         if (ordem === null) return;
         _divisoesCatalog[ordem] = {
-          id: p.divisao_id,
-          nome: 'Divisão ' + ordem,
-          ordem: ordem,
-          recuperacao_final: false,
-          valor_divisao: (p.valor_divisao != null) ? Number(p.valor_divisao) : null,
-          data_inicio: p.data_inicio || null,
-          data_fim: p.data_fim || null
+          id: pd.divisao_id,
+          nome: d.nome || null,
+          ordem,
+          recuperacao_final: !!d.recuperacao_final,
+          valor_divisao: pd.valor_divisao != null ? Number(pd.valor_divisao) : null,
+          data_inicio: pd.data_inicio || d.data_inicio || null,
+          data_fim: pd.data_fim || d.data_fim || null
         };
+        porDivisaoId[pd.divisao_id] = ordem;
+        if (normStatus(d.situacao) === 'INATIVO') inativas.add(ordem);
       });
     }
-  } catch (eCat) {
-    console.warn('[SIALUNO] Catálogo de divisões indisponível:', eCat);
+  } catch (e) {
+    parametroId = null;
+  }
+  const temCatalogo = Object.keys(_divisoesCatalog).length > 0;
+  if (!temCatalogo) {
+    console.warn('[SIALUNO] Divisões da turma não identificadas (matriz/parâmetro/período letivo).');
+    avisos.push('Não foi possível identificar a configuração das divisões da turma. As notas são exibidas pelo número do trimestre, sem o valor máximo.');
   }
 
-  const {data:avaliacoes} = await api('avaliacoes?turma_id=eq.' + turmaId + '&select=id,nome,pontos,trimestre,tipo,professor_id,turma_disciplina_id');
-  const {data:notas} = await api('notas?aluno_id=eq.' + alunoId + '&select=*');
+  const consulta = async (path, rotulo) => {
+    try { return await apiAll(path); }
+    catch (e) { avisos.push('Não foi possível carregar ' + rotulo + '.'); return null; }
+  };
+  const [tds, totais, confirmadas, avaliacoes, notas] = await Promise.all([
+    consulta(`turma_disciplinas?turma_id=eq.${turmaId}&select=id,disciplina_id,disciplinas(nome)`, 'as disciplinas'),
+    consulta(`totais_disciplina_trimestre?aluno_id=eq.${alunoId}&select=id,turma_disciplina_id,disciplina_id,divisao_id,trimestre,total,origem,atualizado_em`, 'os totais oficiais'),
+    consulta(`notas_confirmadas?aluno_id=eq.${alunoId}&select=id,turma_id,turma_disciplina_id,trimestre,nota_final,soma_original`, 'as notas confirmadas'),
+    consulta(`avaliacoes?turma_id=eq.${turmaId}&select=id,nome,pontos,trimestre,tipo,professor_id,turma_disciplina_id`, 'as avaliações'),
+    consulta(`notas?aluno_id=eq.${alunoId}&select=*`, 'as notas das atividades')
+  ]);
+  // Sem disciplinas ou totais não há resultado confiável para mostrar
+  window._notasErro = !tds || !totais;
 
-  const tdIds = [...new Set((avaliacoes||[]).map(a => a.turma_disciplina_id).filter(Boolean))];
-  let discPorTd = {};
-  if (tdIds.length) {
-    const {data:tds} = await api('turma_disciplinas?id=in.(' + tdIds.join(',') + ')&select=id,disciplina_id,disciplinas(nome)');
-    (tds||[]).forEach(td => { discPorTd[td.id] = (td.disciplinas && td.disciplinas.nome) || 'Sem disciplina'; });
+  const discPorTd = {};
+  (tds||[]).forEach(td => {
+    const nome = (td.disciplinas && td.disciplinas.nome) || ('Disciplina sem nome (' + String(td.id).slice(0,8) + ')');
+    discPorTd[td.id] = nome;
+    if (!_discTdIds[nome]) _discTdIds[nome] = new Set();
+    _discTdIds[nome].add(td.id);
+    if (!window._notasErro) currentNotas[nome] = currentNotas[nome] || {};
+  });
+
+  /** Ordem da divisão: divisao_id quando existe; registro antigo usa trimestre. */
+  const ordemDe = row => {
+    if (!temCatalogo) return normDivKey(row.trimestre);
+    if (row.divisao_id) return porDivisaoId[row.divisao_id] ?? null;
+    const o = normDivKey(row.trimestre);
+    return _divisoesCatalog[o] ? o : null;
+  };
+
+  // Totais oficiais; em duplicatas vale o mais recente
+  const escolhidos = new Map();
+  const foraDaTurma = [];
+  (totais||[]).forEach(t => {
+    if (!discPorTd[t.turma_disciplina_id]) { foraDaTurma.push(t); return; }
+    const ordem = ordemDe(t);
+    if (ordem === null) { semPar.add('total:' + t.id); console.warn('[SIALUNO] Total sem divisão correspondente:', t); return; }
+    const chave = discPorTd[t.turma_disciplina_id] + '|' + ordem;
+    const atual = escolhidos.get(chave);
+    const quando = r => Date.parse(r.atualizado_em) || 0;
+    if (!atual || quando(t) > quando(atual.row) || (quando(t) === quando(atual.row) && atual.row.total === null)) {
+      escolhidos.set(chave, { row: t, ordem });
+    }
+  });
+
+  const definir = (disc, ordem, dados) => {
+    if (dados.valor === null || dados.valor === undefined || dados.valor === '' || isNaN(Number(dados.valor))) return;
+    if (!_notaOficial[disc]) _notaOficial[disc] = {};
+    _notaOficial[disc][ordem] = { ...dados, valor: Number(dados.valor) };
+  };
+  escolhidos.forEach(({row, ordem}) => {
+    definir(discPorTd[row.turma_disciplina_id], ordem, { valor: row.total, origem: 'totais_disciplina_trimestre' });
+  });
+
+  // Confirmadas: apenas complementam, nunca sobrescrevem o total
+  (totais ? (confirmadas||[]) : []).forEach(c => {
+    if (c.turma_id && c.turma_id !== turmaId) { console.info('[SIALUNO] Registro de outra turma não exibido:', c); return; }
+    const disc = discPorTd[c.turma_disciplina_id];
+    if (!disc) { foraDaTurma.push(c); return; }
+    const ordem = normDivKey(c.trimestre);
+    if (ordem === null || (temCatalogo && !_divisoesCatalog[ordem])) {
+      semPar.add('confirmada:' + c.id);
+      console.warn('[SIALUNO] Nota confirmada sem divisão correspondente:', c);
+      return;
+    }
+    const atual = _notaOficial[disc] && _notaOficial[disc][ordem];
+    if (!atual) {
+      definir(disc, ordem, { valor: c.nota_final, origem: 'notas_confirmadas', soma_original: c.soma_original });
+    } else if (c.nota_final != null && Math.abs(Number(c.nota_final) - atual.valor) >= 0.005) {
+      console.warn('[SIALUNO] Nota confirmada difere do total oficial (exibido o total):', c);
+    } else if (c.nota_final != null && c.soma_original != null) {
+      atual.soma_original = Number(c.soma_original);
+    }
+  });
+
+  // Registros de outra turma (ex.: ano anterior) ficam só no console; órfãos geram aviso
+  const idsFora = [...new Set(foraDaTurma.map(r => r.turma_disciplina_id).filter(Boolean))];
+  let outrasTurmas = [];
+  if (tds && idsFora.length) {
+    try { outrasTurmas = await apiEmBlocos(idsFora, ids => `turma_disciplinas?id=in.(${ids})&select=id,turma_id`); }
+    catch (e) { /* já registrado no console por apiAll */ }
   }
+  const deOutraTurma = new Set(outrasTurmas.filter(t => t.turma_id !== turmaId).map(t => t.id));
+  if (tds) foraDaTurma.forEach((r, i) => {
+    if (deOutraTurma.has(r.turma_disciplina_id)) console.info('[SIALUNO] Registro de outra turma não exibido:', r);
+    else { semPar.add('orfao:' + i); console.warn('[SIALUNO] Registro sem disciplina correspondente:', r); }
+  });
 
-  // Oficiais
-  let confirmadas = [];
-  {
-    let r = await api('notas_confirmadas?aluno_id=eq.' + alunoId + '&turma_id=eq.' + turmaId + '&select=aluno_id,turma_disciplina_id,trimestre,nota_final,soma_original');
-    if (r.error) r = await api('notas_confirmadas?aluno_id=eq.' + alunoId + '&select=aluno_id,turma_disciplina_id,trimestre,nota_final,soma_original');
-    confirmadas = r.data || [];
-  }
-
-  let totais = [];
-  {
-    const q = tdIds.length
-      ? ('totais_disciplina_trimestre?aluno_id=eq.' + alunoId + '&turma_disciplina_id=in.(' + tdIds.join(',') + ')&select=aluno_id,turma_disciplina_id,disciplina_id,trimestre,total,origem')
-      : ('totais_disciplina_trimestre?aluno_id=eq.' + alunoId + '&select=aluno_id,turma_disciplina_id,disciplina_id,trimestre,total,origem');
-    const r = await api(q);
-    if (!r.error) totais = r.data || [];
-  }
-
-  currentNotas = {};
-  _discTdIds = {};
-  _notaOficial = {};
-
+  // Componentes de referência
+  const avPorId = new Map((avaliacoes||[]).map(a => [a.id, a]));
   (notas||[]).forEach(n => {
-    const av = (avaliacoes||[]).find(a => a.id === n.avaliacao_id);
-    if (!av) return;
-    // Avaliação sintética de nota final NÃO entra como componente (nem na soma, nem na lista)
+    const av = avPorId.get(n.avaliacao_id);
+    if (!av) return; // avaliação de outra turma
+    // Avaliação sintética de nota final NÃO entra como componente
     if (isNotaFinalAval(av)) return;
-    const disc = discPorTd[av.turma_disciplina_id] || 'Sem disciplina';
+    const disc = discPorTd[av.turma_disciplina_id];
     const tri = normDivKey(av.trimestre);
-    if (tri === null) return;
+    if (!disc || tri === null) {
+      semPar.add('nota:' + n.id);
+      console.warn('[SIALUNO] Nota de atividade sem disciplina/divisão:', n, av);
+      return;
+    }
     if (!currentNotas[disc]) currentNotas[disc] = {};
     if (!currentNotas[disc][tri]) currentNotas[disc][tri] = [];
-    if (av.turma_disciplina_id) {
-      if (!_discTdIds[disc]) _discTdIds[disc] = new Set();
-      _discTdIds[disc].add(av.turma_disciplina_id);
-    }
     currentNotas[disc][tri].push({
       ...n,
       valor: n.nota,
@@ -1804,52 +1923,18 @@ async function loadNotas() {
     });
   });
 
-  const setOficial = (disc, tri, valor, origem, extras) => {
-    if (disc == null) return;
-    const k = normDivKey(tri);
-    if (k === null) return;
-    if (valor === null || valor === undefined || isNaN(Number(valor))) return;
-    if (!_notaOficial[disc]) _notaOficial[disc] = {};
-    const atual = _notaOficial[disc][k];
-    // notas_confirmadas tem prioridade; totais não sobrescreve confirmada
-    if (atual && atual.origem === 'notas_confirmadas' && origem !== 'notas_confirmadas') return;
-    const row = { valor: Number(valor), origem };
-    if (extras && extras.soma_original !== null && extras.soma_original !== undefined && !isNaN(Number(extras.soma_original))) {
-      row.soma_original = Number(extras.soma_original);
-    } else if (atual && atual.soma_original != null && origem === 'notas_confirmadas') {
-      // mantém se regravar sem o campo
-      row.soma_original = atual.soma_original;
-    }
-    _notaOficial[disc][k] = row;
-  };
-
-  (confirmadas||[]).forEach(c => {
-    const disc = discPorTd[c.turma_disciplina_id];
-    if (!disc) return;
-    setOficial(disc, c.trimestre, c.nota_final, 'notas_confirmadas', {
-      soma_original: c.soma_original
-    });
-    if (c.turma_disciplina_id) {
-      if (!_discTdIds[disc]) _discTdIds[disc] = new Set();
-      _discTdIds[disc].add(c.turma_disciplina_id);
-    }
-  });
-  (totais||[]).forEach(t => {
-    const disc = discPorTd[t.turma_disciplina_id];
-    if (!disc) return;
-    // Total oficial da divisão — independente de existir nota final confirmada
-    setOficial(disc, t.trimestre, t.total, 'totais_disciplina_trimestre');
-  });
-
-  // Também: se existir avaliação __NOTA_FINAL__ com nota em `notas` e recuperacao_paralela = nota final
-  // (contrato SIDED: nota = soma, recuperacao_paralela = nota final confirmada na tela de lançamento)
-  // NÃO usamos isso como primário — preferimos notas_confirmadas. Só como último recurso se já houver valor em notas_confirmadas não.
-  // Na prática o SIDED grava em notas_confirmadas; não reintroduzimos soma.
-
-  _divisoesOrdem = ordensDivisaoUnicas([
+  // Colunas: divisões ativas do parâmetro + qualquer divisão que tenha dado
+  const comDados = [
     ...Object.values(currentNotas).flatMap(m => Object.keys(m)),
     ...Object.values(_notaOficial).flatMap(m => Object.keys(m))
-  ]);
+  ].map(normDivKey);
+  const base = temCatalogo
+    ? Object.keys(_divisoesCatalog).map(normDivKey).filter(o => !inativas.has(o))
+    : [1,2,3];
+  _divisoesOrdem = [...new Set([...base, ...comDados])].sort((a,b) => Number(a) - Number(b));
+
+  if (semPar.size) avisos.push(semPar.size + ' registro(s) de nota não puderam ser relacionados a uma disciplina ou divisão. Procure a secretaria.');
+  mostrarAviso('notasDiscList', avisos);
 
   window._avaliacoes = avaliacoes || [];
   atualizarFiltroDivisoes();
@@ -1859,7 +1944,7 @@ async function loadNotas() {
 function atualizarFiltroDivisoes() {
   const dd = document.getElementById('notasTriDropdown');
   if (!dd) return;
-  const ordens = ordensDivisaoUnicas(_divisoesOrdem);
+  const ordens = _divisoesOrdem;
   let html = '<div class="notas-tri-opt" onclick="setNotasTri(0,\'Todas as divisões\')">Todas as divisões</div>';
   ordens.forEach(o => {
     const lab = rotuloDivisao(o);
@@ -1930,18 +2015,17 @@ function renderNotasList() {
   // Filtro: divisão específica OU todas (sem exigir nota final na vigente)
   const filtroDiv = (_notasTriFiltro && _notasTriFiltro !== 0) ? normDivKey(_notasTriFiltro) : 0;
 
+  const vigente = divisaoVigenteOrdem();
   const discData = disciplinas.map(disc => {
-    let notaStr = 'Não registrada';
-    let sortVal = null;
-    // Independente por disciplina: busca total/nota oficial disponível
-    const o = melhorOficialDisc(disc, filtroDiv);
-    if (o) {
-      const max = valorMaxDivisao(o.divisao);
-      const fmt = fmtNotaDe(o.valor, max);
-      notaStr = fmt || (fmtNota(o.valor) || 'Não registrada');
-      sortVal = Number(o.valor);
-    }
-    // Ausência de nota final numa divisão NÃO zera as demais
+    // Ordenação por nota usa uma única divisão (filtrada, vigente ou a última com dado)
+    const comDado = resultadosPorDivisao(disc).filter(r => r.oficial);
+    const ref = filtroDiv
+      ? notaOficialDiscDiv(disc, filtroDiv)
+      : (notaOficialDiscDiv(disc, vigente) || (comDado.length ? comDado[comDado.length-1].oficial : null));
+    const sortVal = ref ? Number(ref.valor) : null;
+    const notaHtml = filtroDiv
+      ? '<div class="disc-list-notas-val">' + escHtml(textoNotaDivisao(filtroDiv, ref)) + '</div>'
+      : '<div style="min-width:170px">' + htmlResumoDivisoes(disc) + '</div>';
 
     let faltas = 0, totalAulasLanc = 0;
     Object.values(calDados).forEach(aulasDia => {
@@ -1952,16 +2036,18 @@ function renderNotasList() {
         }
       });
     });
-    return { disc, notaStr, sortVal, faltas, totalAulasLanc };
+    return { disc, notaHtml, sortVal, faltas, totalAulasLanc };
   });
 
   if (_notasOrd === 'alfa') discData.sort((a,b) => a.disc.localeCompare(b.disc, 'pt-BR'));
   else if (_notasOrd === 'maior') discData.sort((a,b) => (b.sortVal ?? -Infinity) - (a.sortVal ?? -Infinity));
   else discData.sort((a,b) => (a.sortVal ?? Infinity) - (b.sortVal ?? Infinity));
 
-  el.innerHTML = discData.map(({ disc, notaStr, faltas, totalAulasLanc }) => {
-    const faltaCor = faltas > 0 ? 'color:var(--primary)' : 'color:var(--success)';
-    const aulasSub = totalAulasLanc > 0 ? ('de ' + totalAulasLanc + ' aulas') : 'sem lançamento';
+  el.innerHTML = discData.map(({ disc, notaHtml, faltas, totalAulasLanc }) => {
+    const semFreq = window._freqErro;
+    const faltaCor = semFreq ? 'color:var(--muted)' : faltas > 0 ? 'color:var(--primary)' : 'color:var(--success)';
+    const faltaTxt = semFreq ? '— faltas' : faltas + ' ' + (faltas === 1 ? 'falta' : 'faltas');
+    const aulasSub = semFreq ? 'falha ao carregar' : totalAulasLanc > 0 ? ('de ' + totalAulasLanc + ' aulas') : 'sem lançamento';
     const discSafe = String(disc).replace(/\\/g,'\\\\').replace(/'/g, "\\'");
     return '<div class="disc-list-card" onclick="irParaDisciplina(\'' + discSafe + '\')">'
       + '<div class="disc-list-card-top">'
@@ -1970,9 +2056,9 @@ function renderNotasList() {
       + '<div class="disc-list-arrow"><i class="fas fa-arrow-right" style="font-size:11px"></i></div>'
       + '</div>'
       + '<div class="disc-list-bottom"><div>'
-      + '<div class="disc-list-faltas-val" style="' + faltaCor + '">' + faltas + ' ' + (faltas === 1 ? 'falta' : 'faltas') + '</div>'
+      + '<div class="disc-list-faltas-val" style="' + faltaCor + '">' + faltaTxt + '</div>'
       + '<div class="disc-list-faltas-sub">' + aulasSub + '</div></div><div>'
-      + '<div class="disc-list-notas-val">' + escHtml(notaStr) + '</div>'
+      + notaHtml
       + '<div class="disc-list-notas-lbl">Notas</div>'
       + '</div></div></div>';
   }).join('');
@@ -1993,7 +2079,8 @@ async function loadTurmaAlunos() {
 
   const [{data:alunos},{data:aulas},{data:cargos}] = await Promise.all([
     api(`alunos?turma_id=eq.${currentTurma.id}&order=nome_completo.asc&select=id,nome_completo`),
-    api(`aulas?turma_id=eq.${currentTurma.id}&select=id`),
+    apiAll(`aulas?turma_id=eq.${currentTurma.id}&select=id,status`)
+      .then(data => ({data}), () => ({data:null})),
     api(`representante_cargos?turma_id=eq.${currentTurma.id}&ativo=eq.true&select=aluno_id,aluno_nome`)
   ]);
 
@@ -2002,7 +2089,8 @@ async function loadTurmaAlunos() {
 
   document.getElementById('statAlunos').textContent = currentAlunos.length;
   document.getElementById('statReps').textContent = (cargos||[]).length;
-  document.getElementById('statAulas').textContent = (aulas||[]).length;
+  document.getElementById('statAulas').textContent = aulas
+    ? aulas.filter(a => !normStatus(a.status).startsWith('CANCELAD')).length : '—';
 
   const el = document.getElementById('turmaAlunosList');
   if (!currentAlunos.length) {
@@ -2049,6 +2137,7 @@ function preencherPerfil() {
 // Só notas oficiais por divisão. Sem pesos, média ou situação inventadas.
 async function gerarBoletimPDF() {
   const btn = document.getElementById('btnBoletim');
+  if (window._notasErro) { showToast('❌ Notas não carregadas. Recarregue a página antes de gerar o boletim.'); return; }
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Gerando PDF...';
   try {
@@ -2067,7 +2156,7 @@ async function gerarBoletimPDF() {
       const cells = divs.length
         ? divs.map(d => {
             const o = notaOficialDiscDiv(disc, d);
-            const txt = o ? fmtNota(o.valor) : '—';
+            const txt = o ? fmtNota(o.valor) : '—'; // — = sem resultado oficial
             return '<td style="padding:10px 10px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:13px;font-weight:700;color:' + (o?'#0F172A':'#94A3B8') + '">' + txt + '</td>';
           }).join('')
         : '<td style="padding:10px 10px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:13px;color:#94A3B8">—</td>';
