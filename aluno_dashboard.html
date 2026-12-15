@@ -1510,19 +1510,24 @@ function resultadosPorDivisao(disc) {
   return (_divisoesOrdem || []).map(ordem => ({ ordem, oficial: notaOficialDiscDiv(disc, ordem) }));
 }
 
+/** Soma dos trimestres. Recuperação não entra: substitui resultado, não acumula pontos. */
+function somaAnual(disc) {
+  const regulares = resultadosPorDivisao(disc).filter(r =>
+    !(_divisoesCatalog[r.ordem] && _divisoesCatalog[r.ordem].recuperacao_final)
+    && !/recupera/i.test(rotuloDivisao(r.ordem)));
+  const lancadas = regulares.filter(r => r.oficial);
+  if (!lancadas.length) return null;
+  const maximos = regulares.map(r => valorMaxDivisao(r.ordem));
+  return {
+    total: lancadas.reduce((t, r) => t + Number(r.oficial.valor), 0),
+    maximo: maximos.every(m => m !== null) ? maximos.reduce((t, m) => t + m, 0) : null
+  };
+}
+
 function textoNotaDivisao(ordem, oficial) {
   if (window._notasErro) return 'Indisponível';
   if (!oficial) return 'Não registrada';
   return fmtNotaDe(oficial.valor, valorMaxDivisao(ordem));
-}
-
-function htmlResumoDivisoes(disc) {
-  if (window._notasErro) return 'Indisponível';
-  return resultadosPorDivisao(disc).map(r =>
-    '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;line-height:1.7">'
-    + '<span style="color:var(--muted);font-weight:600">' + escHtml(rotuloDivisao(r.ordem)) + '</span>'
-    + '<span style="font-weight:800;white-space:nowrap">' + escHtml(textoNotaDivisao(r.ordem, r.oficial)) + '</span></div>'
-  ).join('') || 'Não registrada';
 }
 
 /**
@@ -1593,12 +1598,16 @@ function renderDiscPage() {
   const disc = window._discAtual;
   const calDados = window._calDados || {};
 
-  // Card anual: não há nota anual oficial; mostra cada divisão separadamente
+  // Card anual: soma das notas oficiais dos trimestres da disciplina
+  const anual = somaAnual(disc);
   const valAnual = document.getElementById('discNotasAnuaisVal');
-  valAnual.style.fontSize = 'inherit';
-  valAnual.innerHTML = htmlResumoDivisoes(disc);
-  document.getElementById('discNotasAnuaisBar').parentNode.style.display = 'none';
-  document.getElementById('discNotasAnuaisPct').textContent = 'Sem nota anual oficial';
+  const barAnual = document.getElementById('discNotasAnuaisBar');
+  const pct = anual && anual.maximo ? (anual.total / anual.maximo) * 100 : null;
+  valAnual.textContent = window._notasErro ? 'Indisponível'
+    : anual ? fmtNotaDe(anual.total, anual.maximo) : 'Não registrada';
+  barAnual.style.width = (pct === null || window._notasErro ? 0 : Math.min(100, pct)) + '%';
+  document.getElementById('discNotasAnuaisPct').textContent =
+    pct === null || window._notasErro ? '' : pct.toFixed(1).replace('.', ',') + '%';
 
   let totalFaltas = 0, denominador = 0;
   Object.values(calDados).forEach(aulasDia => {
@@ -2015,17 +2024,15 @@ function renderNotasList() {
   // Filtro: divisão específica OU todas (sem exigir nota final na vigente)
   const filtroDiv = (_notasTriFiltro && _notasTriFiltro !== 0) ? normDivKey(_notasTriFiltro) : 0;
 
-  const vigente = divisaoVigenteOrdem();
   const discData = disciplinas.map(disc => {
-    // Ordenação por nota usa uma única divisão (filtrada, vigente ou a última com dado)
-    const comDado = resultadosPorDivisao(disc).filter(r => r.oficial);
-    const ref = filtroDiv
-      ? notaOficialDiscDiv(disc, filtroDiv)
-      : (notaOficialDiscDiv(disc, vigente) || (comDado.length ? comDado[comDado.length-1].oficial : null));
-    const sortVal = ref ? Number(ref.valor) : null;
-    const notaHtml = filtroDiv
-      ? '<div class="disc-list-notas-val">' + escHtml(textoNotaDivisao(filtroDiv, ref)) + '</div>'
-      : '<div style="min-width:170px">' + htmlResumoDivisoes(disc) + '</div>';
+    // Todas as divisões: soma da disciplina. Filtro: só a divisão escolhida.
+    const anual = filtroDiv ? null : somaAnual(disc);
+    const ref = filtroDiv ? notaOficialDiscDiv(disc, filtroDiv) : null;
+    const sortVal = filtroDiv ? (ref ? Number(ref.valor) : null) : (anual ? anual.total : null);
+    const notaTxt = filtroDiv ? textoNotaDivisao(filtroDiv, ref)
+      : window._notasErro ? 'Indisponível'
+      : anual ? fmtNotaDe(anual.total, anual.maximo) : 'Não registrada';
+    const notaHtml = '<div class="disc-list-notas-val">' + escHtml(notaTxt) + '</div>';
 
     let faltas = 0, totalAulasLanc = 0;
     Object.values(calDados).forEach(aulasDia => {
