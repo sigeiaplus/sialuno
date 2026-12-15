@@ -1487,15 +1487,6 @@ function fmtNota(v) {
   return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',');
 }
 
-/** Formato de exibição "X de Y" — sem inventar X ou Y. */
-function fmtNotaDe(obtido, maximo) {
-  const a = fmtNota(obtido);
-  const b = fmtNota(maximo);
-  if (a !== null && b !== null) return a + ' de ' + b;
-  if (a !== null) return a;
-  return null;
-}
-
 /** Fonte oficial: notas_confirmadas.nota_final > totais_disciplina_trimestre.total */
 function notaOficialDiscDiv(disc, divisao) {
   if (!_notaOficial || !_notaOficial[disc]) return null;
@@ -1510,24 +1501,44 @@ function resultadosPorDivisao(disc) {
   return (_divisoesOrdem || []).map(ordem => ({ ordem, oficial: notaOficialDiscDiv(disc, ordem) }));
 }
 
+function ehRecuperacao(ordem) {
+  return !!(_divisoesCatalog[ordem] && _divisoesCatalog[ordem].recuperacao_final)
+    || /recupera/i.test(rotuloDivisao(ordem));
+}
+
+/**
+ * Pontos distribuídos na divisão: soma das avaliações lançadas na disciplina.
+ * Total oficial sem avaliações que o expliquem (lançado direto) usa o valor da divisão.
+ */
+function pontosDistribuidos(disc, ordem) {
+  const soma = (window._distribuido && window._distribuido[disc] && window._distribuido[disc][ordem]) || 0;
+  const oficial = notaOficialDiscDiv(disc, ordem);
+  const max = valorMaxDivisao(ordem);
+  if (oficial && (!soma || Number(oficial.valor) > soma)) return max;
+  return max !== null ? Math.min(soma, max) : soma;
+}
+
+/** Sempre "X de Y". Traço = sem nota lançada (não é zero). */
+function textoXdeY(obtido, distribuido) {
+  if (window._notasErro || window._distErro) return 'Indisponível';
+  return (fmtNota(obtido) ?? '—') + ' de ' + (fmtNota(distribuido) ?? '—');
+}
+
 /** Soma dos trimestres. Recuperação não entra: substitui resultado, não acumula pontos. */
 function somaAnual(disc) {
-  const regulares = resultadosPorDivisao(disc).filter(r =>
-    !(_divisoesCatalog[r.ordem] && _divisoesCatalog[r.ordem].recuperacao_final)
-    && !/recupera/i.test(rotuloDivisao(r.ordem)));
+  const regulares = resultadosPorDivisao(disc).filter(r => !ehRecuperacao(r.ordem));
   const lancadas = regulares.filter(r => r.oficial);
-  if (!lancadas.length) return null;
-  const maximos = regulares.map(r => valorMaxDivisao(r.ordem));
+  const pontos = regulares.map(r => pontosDistribuidos(disc, r.ordem));
   return {
-    total: lancadas.reduce((t, r) => t + Number(r.oficial.valor), 0),
-    maximo: maximos.every(m => m !== null) ? maximos.reduce((t, m) => t + m, 0) : null
+    total: lancadas.length ? lancadas.reduce((t, r) => t + Number(r.oficial.valor), 0) : null,
+    maximo: pontos.every(p => p !== null) ? pontos.reduce((t, p) => t + p, 0) : null
   };
 }
 
-function textoNotaDivisao(ordem, oficial) {
-  if (window._notasErro) return 'Indisponível';
-  if (!oficial) return 'Não registrada';
-  return fmtNotaDe(oficial.valor, valorMaxDivisao(ordem));
+function textoNotaDivisao(disc, ordem) {
+  const oficial = notaOficialDiscDiv(disc, ordem);
+  if (ehRecuperacao(ordem) && !oficial) return window._notasErro ? 'Indisponível' : 'Não registrada';
+  return textoXdeY(oficial ? oficial.valor : null, pontosDistribuidos(disc, ordem));
 }
 
 /**
@@ -1602,12 +1613,12 @@ function renderDiscPage() {
   const anual = somaAnual(disc);
   const valAnual = document.getElementById('discNotasAnuaisVal');
   const barAnual = document.getElementById('discNotasAnuaisBar');
-  const pct = anual && anual.maximo ? (anual.total / anual.maximo) * 100 : null;
-  valAnual.textContent = window._notasErro ? 'Indisponível'
-    : anual ? fmtNotaDe(anual.total, anual.maximo) : 'Não registrada';
-  barAnual.style.width = (pct === null || window._notasErro ? 0 : Math.min(100, pct)) + '%';
+  const semValor = window._notasErro || window._distErro;
+  const pct = !semValor && anual.total !== null && anual.maximo ? (anual.total / anual.maximo) * 100 : null;
+  valAnual.textContent = textoXdeY(anual.total, anual.maximo);
+  barAnual.style.width = (pct === null ? 0 : Math.min(100, pct)) + '%';
   document.getElementById('discNotasAnuaisPct').textContent =
-    pct === null || window._notasErro ? '' : pct.toFixed(1).replace('.', ',') + '%';
+    pct === null ? '' : pct.toFixed(1).replace('.', ',') + '%';
 
   let totalFaltas = 0, denominador = 0;
   Object.values(calDados).forEach(aulasDia => {
@@ -1659,13 +1670,7 @@ function renderDiscTrimestre() {
   const notas = bruto.filter(n => !isNotaFinalAval({ nome: n.tipo }) && !(n._isNotaFinal));
 
   const oficial = notaOficialDiscDiv(disc, tri);
-  const maxDiv = valorMaxDivisao(tri);
-  if (oficial) {
-    document.getElementById('discAtivTotal').textContent = fmtNotaDe(oficial.valor, maxDiv) || fmtNota(oficial.valor);
-  } else {
-    // Só esta divisão — não contamina outras
-    document.getElementById('discAtivTotal').textContent = window._notasErro ? 'Indisponível' : 'Não registrada';
-  }
+  document.getElementById('discAtivTotal').textContent = textoNotaDivisao(disc, tri);
 
   const atLista = document.getElementById('discAtivList');
   let html = '';
@@ -1673,7 +1678,7 @@ function renderDiscTrimestre() {
     const origemLabel = oficial.origem === 'notas_confirmadas'
       ? 'Nota final registrada'
       : 'Total oficial da divisão';
-    const shown = fmtNotaDe(oficial.valor, maxDiv) || fmtNota(oficial.valor);
+    const shown = textoNotaDivisao(disc, tri);
     html += '<div style="margin:0 0 12px;padding:10px 12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12px;color:#1D4ED8;font-weight:600">'
       + origemLabel + ': <strong style="font-size:15px">' + shown + '</strong></div>';
     // Arredondamento oficial (soma_original vs nota_final) — só se houver diferença
@@ -1907,6 +1912,17 @@ async function loadNotas() {
     else { semPar.add('orfao:' + i); console.warn('[SIALUNO] Registro sem disciplina correspondente:', r); }
   });
 
+  // Pontos distribuídos por disciplina e divisão (sem nota final e sem recuperação)
+  window._distribuido = {};
+  window._distErro = !avaliacoes;
+  (avaliacoes||[]).forEach(a => {
+    const disc = discPorTd[a.turma_disciplina_id];
+    const ordem = normDivKey(a.trimestre);
+    if (!disc || ordem === null || isNotaFinalAval(a) || a.tipo === 'recuperacao') return;
+    if (!window._distribuido[disc]) window._distribuido[disc] = {};
+    window._distribuido[disc][ordem] = (window._distribuido[disc][ordem] || 0) + (Number(a.pontos) || 0);
+  });
+
   // Componentes de referência
   const avPorId = new Map((avaliacoes||[]).map(a => [a.id, a]));
   (notas||[]).forEach(n => {
@@ -2028,10 +2044,8 @@ function renderNotasList() {
     // Todas as divisões: soma da disciplina. Filtro: só a divisão escolhida.
     const anual = filtroDiv ? null : somaAnual(disc);
     const ref = filtroDiv ? notaOficialDiscDiv(disc, filtroDiv) : null;
-    const sortVal = filtroDiv ? (ref ? Number(ref.valor) : null) : (anual ? anual.total : null);
-    const notaTxt = filtroDiv ? textoNotaDivisao(filtroDiv, ref)
-      : window._notasErro ? 'Indisponível'
-      : anual ? fmtNotaDe(anual.total, anual.maximo) : 'Não registrada';
+    const sortVal = filtroDiv ? (ref ? Number(ref.valor) : null) : anual.total;
+    const notaTxt = filtroDiv ? textoNotaDivisao(disc, filtroDiv) : textoXdeY(anual.total, anual.maximo);
     const notaHtml = '<div class="disc-list-notas-val">' + escHtml(notaTxt) + '</div>';
 
     let faltas = 0, totalAulasLanc = 0;
@@ -2163,7 +2177,7 @@ async function gerarBoletimPDF() {
       const cells = divs.length
         ? divs.map(d => {
             const o = notaOficialDiscDiv(disc, d);
-            const txt = o ? fmtNota(o.valor) : '—'; // — = sem resultado oficial
+            const txt = escHtml(textoNotaDivisao(disc, d));
             return '<td style="padding:10px 10px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:13px;font-weight:700;color:' + (o?'#0F172A':'#94A3B8') + '">' + txt + '</td>';
           }).join('')
         : '<td style="padding:10px 10px;border-bottom:1px solid #E2E8F0;text-align:center;font-size:13px;color:#94A3B8">—</td>';
