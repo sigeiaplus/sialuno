@@ -1546,27 +1546,24 @@ function textoNotaDivisao(disc, ordem) {
  * Só exibe se ambos existirem e a diferença for diferente de zero.
  * Não recalcula a partir de componentes.
  */
-function infoArredondamento(oficial) {
-  if (!oficial) return null;
-  if (oficial.soma_original === null || oficial.soma_original === undefined || isNaN(Number(oficial.soma_original))) return null;
-  if (oficial.valor === null || oficial.valor === undefined || isNaN(Number(oficial.valor))) return null;
-  const soma = Number(oficial.soma_original);
-  const fin = Number(oficial.valor);
-  const diff = fin - soma;
-  if (Math.abs(diff) < 0.005) return null;
-  return { soma, final: fin, diff };
-}
-
-function htmlArredondamento(oficial) {
-  const info = infoArredondamento(oficial);
-  if (!info) return '';
-  const sign = info.diff > 0 ? '+' : '';
+function htmlArredondamento(disc, ordem) {
+  const c = window._confirmadas?.[disc]?.[ordem];
+  const oficial = notaOficialDiscDiv(disc, ordem);
+  const temSoma = c && c.soma_original != null && c.nota_final != null;
+  let texto;
+  if (temSoma) {
+    const diff = Number(c.nota_final) - Number(c.soma_original);
+    texto = 'Soma original: <strong>' + fmtNota(c.soma_original) + '</strong> → consolidado: <strong>' + fmtNota(c.nota_final) + '</strong>'
+      + ' <span style="opacity:0.85">(' + (diff > 0 ? '+' : '') + fmtNota(diff) + ')</span>';
+    if (oficial && Math.abs(Number(c.nota_final) - oficial.valor) >= 0.005) {
+      texto += '<div>Total oficial exibido: <strong>' + fmtNota(oficial.valor) + '</strong></div>';
+    }
+  } else {
+    texto = oficial ? 'Sem arredondamento registrado' : 'Sem nota para arredondar';
+  }
   return '<div style="margin:0 0 12px;padding:10px 12px;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:10px;font-size:12px;color:#5B21B6;font-weight:600">'
     + '<div style="font-size:10px;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:4px">Arredondamento</div>'
-    + 'Soma original: <strong>' + (fmtNota(info.soma) || info.soma) + '</strong>'
-    + ' → consolidado: <strong>' + (fmtNota(info.final) || info.final) + '</strong>'
-    + ' <span style="opacity:0.85">(' + sign + (fmtNota(info.diff) || info.diff) + ')</span>'
-    + '</div>';
+    + texto + '</div>';
 }
 
 /** Divisão vigente pela data de hoje (catálogo SIREDE). */
@@ -1659,6 +1656,16 @@ function renderDiscPage() {
   selectDiscTri(ordens.length ? ordens[0] : null);
 }
 
+/** Divisão da aula: divisao_id; aula antiga sem ele usa a vigência pela data. */
+function divisaoDaAula(aula, data) {
+  const divisoes = Object.values(_divisoesCatalog || {});
+  const achada = aula.divisao_id
+    ? divisoes.find(d => d.id === aula.divisao_id)
+    : divisoes.find(d => d.data_inicio && d.data_fim && !ehRecuperacao(d.ordem)
+        && data >= d.data_inicio.slice(0,10) && data <= d.data_fim.slice(0,10));
+  return achada ? achada.ordem : null;
+}
+
 function renderDiscTrimestre() {
   const disc = window._discAtual;
   const tri = window._discTriAtual;
@@ -1673,16 +1680,19 @@ function renderDiscTrimestre() {
   document.getElementById('discAtivTotal').textContent = textoNotaDivisao(disc, tri);
 
   const atLista = document.getElementById('discAtivList');
+  // Há nota oficial e nenhuma avaliação cadastrada: mostra só o total
+  const lancamentoDireto = !!oficial && !window._distErro && !window._temAvaliacao?.[disc]?.[tri];
   let html = '';
-  if (oficial) {
+  if (lancamentoDireto) {
+    html = '<div style="padding:12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12px;color:#1D4ED8;font-weight:600">'
+      + 'Total lançado diretamente: <strong style="font-size:15px">' + textoNotaDivisao(disc, tri) + '</strong></div>';
+  } else if (oficial) {
     const origemLabel = oficial.origem === 'notas_confirmadas'
       ? 'Nota final registrada'
       : 'Total oficial da divisão';
     const shown = textoNotaDivisao(disc, tri);
     html += '<div style="margin:0 0 12px;padding:10px 12px;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;font-size:12px;color:#1D4ED8;font-weight:600">'
       + origemLabel + ': <strong style="font-size:15px">' + shown + '</strong></div>';
-    // Arredondamento oficial (soma_original vs nota_final) — só se houver diferença
-    html += htmlArredondamento(oficial);
   } else if (window._notasErro) {
     html += '<div style="margin:0 0 12px;font-size:12px;color:#92400E;font-weight:600">Não foi possível carregar as notas.</div>';
   } else {
@@ -1690,7 +1700,11 @@ function renderDiscTrimestre() {
       + 'Resultado ainda não registrado para <strong>' + escHtml(rotuloDivisao(tri)) + '</strong>. Outras divisões não são afetadas.</div>';
   }
 
-  if (!notas.length) {
+  if (!lancamentoDireto && !window._notasErro) html += htmlArredondamento(disc, tri);
+
+  if (lancamentoDireto) {
+    // apenas o total, sem componentes
+  } else if (!notas.length) {
     html += '<div style="padding:16px;text-align:center;color:var(--muted)">'
       + '<i class="fas fa-clipboard" style="font-size:28px;margin-bottom:8px;display:block;color:var(--border)"></i>'
       + '<div style="font-size:13px;font-weight:600">Sem avaliações de referência nesta divisão</div></div>';
@@ -1717,19 +1731,23 @@ function renderDiscTrimestre() {
   }
   atLista.innerHTML = html;
 
-  // Faltas: recorte anual da disciplina (sem inventar filtro por trimestre)
+  // Faltas somente da divisão selecionada
   const faltasDatas = [];
+  let denom = 0, semDivisao = 0;
   Object.entries(calDados).forEach(([data, aulasDia]) => {
     aulasDia.forEach(a => {
-      if (a.disciplina === disc && a.status === 'falta') faltasDatas.push(data);
+      if (a.disciplina !== disc || !['presente','falta','abonada'].includes(a.status)) return;
+      const ordem = divisaoDaAula(a, data);
+      if (ordem === null) { if (a.status === 'falta') semDivisao++; return; }
+      if (String(ordem) !== String(tri)) return;
+      denom++;
+      if (a.status === 'falta') faltasDatas.push(data);
     });
   });
   faltasDatas.sort();
   const faltasPorDia = {};
   faltasDatas.forEach(d => { faltasPorDia[d] = (faltasPorDia[d]||0)+1; });
   const diasComFalta = Object.keys(faltasPorDia).sort();
-  const denom = Object.values(calDados).reduce((acc, aulasDia) =>
-    acc + aulasDia.filter(a => a.disciplina === disc && (a.status === 'presente' || a.status === 'falta' || a.status === 'abonada')).length, 0);
 
   document.getElementById('discFaltasTotal').textContent = denom > 0 && !window._freqErro ? (faltasDatas.length + '/' + denom) : '—';
   const faltasLista = document.getElementById('discFaltasList');
@@ -1745,6 +1763,10 @@ function renderDiscTrimestre() {
         + '<td style="text-align:right;font-weight:700">' + faltasPorDia[d] + '</td></tr>';
     }).join('');
     faltasLista.innerHTML = '<table class="disc-faltas-table"><thead><tr><th>Datas</th><th style="text-align:right">Faltas</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  if (semDivisao && !window._freqErro) {
+    faltasLista.innerHTML += '<div style="padding:8px 12px;font-size:11px;color:#92400E;font-weight:600">⚠️ '
+      + semDivisao + ' falta(s) sem trimestre identificado (contam no total anual).</div>';
   }
 }
 
@@ -1879,6 +1901,7 @@ async function loadNotas() {
   });
 
   // Confirmadas: apenas complementam, nunca sobrescrevem o total
+  window._confirmadas = {};
   (totais ? (confirmadas||[]) : []).forEach(c => {
     if (c.turma_id && c.turma_id !== turmaId) { console.info('[SIALUNO] Registro de outra turma não exibido:', c); return; }
     const disc = discPorTd[c.turma_disciplina_id];
@@ -1889,13 +1912,12 @@ async function loadNotas() {
       console.warn('[SIALUNO] Nota confirmada sem divisão correspondente:', c);
       return;
     }
+    (window._confirmadas[disc] = window._confirmadas[disc] || {})[ordem] = c;
     const atual = _notaOficial[disc] && _notaOficial[disc][ordem];
     if (!atual) {
       definir(disc, ordem, { valor: c.nota_final, origem: 'notas_confirmadas', soma_original: c.soma_original });
     } else if (c.nota_final != null && Math.abs(Number(c.nota_final) - atual.valor) >= 0.005) {
       console.warn('[SIALUNO] Nota confirmada difere do total oficial (exibido o total):', c);
-    } else if (c.nota_final != null && c.soma_original != null) {
-      atual.soma_original = Number(c.soma_original);
     }
   });
 
@@ -1914,11 +1936,14 @@ async function loadNotas() {
 
   // Pontos distribuídos por disciplina e divisão (sem nota final e sem recuperação)
   window._distribuido = {};
+  window._temAvaliacao = {};
   window._distErro = !avaliacoes;
   (avaliacoes||[]).forEach(a => {
     const disc = discPorTd[a.turma_disciplina_id];
     const ordem = normDivKey(a.trimestre);
-    if (!disc || ordem === null || isNotaFinalAval(a) || a.tipo === 'recuperacao') return;
+    if (!disc || ordem === null || isNotaFinalAval(a)) return;
+    (window._temAvaliacao[disc] = window._temAvaliacao[disc] || {})[ordem] = true;
+    if (a.tipo === 'recuperacao') return;
     if (!window._distribuido[disc]) window._distribuido[disc] = {};
     window._distribuido[disc][ordem] = (window._distribuido[disc][ordem] || 0) + (Number(a.pontos) || 0);
   });
@@ -2049,9 +2074,9 @@ function renderNotasList() {
     const notaHtml = '<div class="disc-list-notas-val">' + escHtml(notaTxt) + '</div>';
 
     let faltas = 0, totalAulasLanc = 0;
-    Object.values(calDados).forEach(aulasDia => {
+    Object.entries(calDados).forEach(([data, aulasDia]) => {
       aulasDia.forEach(a => {
-        if (a.disciplina === disc) {
+        if (a.disciplina === disc && (!filtroDiv || String(divisaoDaAula(a, data)) === String(filtroDiv))) {
           if (a.status === 'falta') faltas++;
           if (a.status === 'presente' || a.status === 'falta' || a.status === 'abonada') totalAulasLanc++;
         }
