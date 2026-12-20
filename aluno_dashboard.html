@@ -1487,7 +1487,7 @@ function fmtNota(v) {
   return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',');
 }
 
-/** Fonte oficial: notas_confirmadas.nota_final > totais_disciplina_trimestre.total */
+/** Fonte oficial única: notas_confirmadas.nota_final */
 function notaOficialDiscDiv(disc, divisao) {
   if (!_notaOficial || !_notaOficial[disc]) return null;
   const k = normDivKey(divisao);
@@ -1773,7 +1773,7 @@ function renderDiscTrimestre() {
 
 // ===== NOTAS =====
 // Apresenta resultados oficiais. Nunca soma componentes como nota final.
-// Prioridade: totais_disciplina_trimestre; notas_confirmadas só quando não há total.
+// Fonte oficial única: notas_confirmadas.nota_final. totais_disciplina_trimestre não é consultado.
 
 /** Parâmetro da turma: matriz curricular do período letivo (mesmo contrato do SIPRO+/SIDED+). */
 async function resolverParametroId() {
@@ -1849,15 +1849,14 @@ async function loadNotas() {
     try { return await apiAll(path); }
     catch (e) { avisos.push('Não foi possível carregar ' + rotulo + '.'); return null; }
   };
-  const [tds, totais, confirmadas, avaliacoes, notas] = await Promise.all([
+  const [tds, confirmadas, avaliacoes, notas] = await Promise.all([
     consulta(`turma_disciplinas?turma_id=eq.${turmaId}&select=id,disciplina_id,disciplinas(nome)`, 'as disciplinas'),
-    consulta(`totais_disciplina_trimestre?aluno_id=eq.${alunoId}&select=id,turma_disciplina_id,disciplina_id,divisao_id,trimestre,total,origem,atualizado_em`, 'os totais oficiais'),
-    consulta(`notas_confirmadas?aluno_id=eq.${alunoId}&select=id,turma_id,turma_disciplina_id,trimestre,nota_final,soma_original`, 'as notas confirmadas'),
+    consulta(`notas_confirmadas?aluno_id=eq.${alunoId}&select=id,turma_id,turma_disciplina_id,divisao_id,trimestre,nota_final,soma_original`, 'as notas confirmadas'),
     consulta(`avaliacoes?turma_id=eq.${turmaId}&select=id,nome,pontos,trimestre,tipo,professor_id,turma_disciplina_id`, 'as avaliações'),
     consulta(`notas?aluno_id=eq.${alunoId}&select=*`, 'as notas das atividades')
   ]);
-  // Sem disciplinas ou totais não há resultado confiável para mostrar
-  window._notasErro = !tds || !totais;
+  // Sem disciplinas ou notas confirmadas não há resultado oficial para mostrar
+  window._notasErro = !tds || !confirmadas;
 
   const discPorTd = {};
   (tds||[]).forEach(td => {
@@ -1876,49 +1875,20 @@ async function loadNotas() {
     return _divisoesCatalog[o] ? o : null;
   };
 
-  // Totais oficiais; em duplicatas vale o mais recente
-  const escolhidos = new Map();
-  const foraDaTurma = [];
-  (totais||[]).forEach(t => {
-    if (!discPorTd[t.turma_disciplina_id]) { foraDaTurma.push(t); return; }
-    const ordem = ordemDe(t);
-    if (ordem === null) { semPar.add('total:' + t.id); console.warn('[SIALUNO] Total sem divisão correspondente:', t); return; }
-    const chave = discPorTd[t.turma_disciplina_id] + '|' + ordem;
-    const atual = escolhidos.get(chave);
-    const quando = r => Date.parse(r.atualizado_em) || 0;
-    if (!atual || quando(t) > quando(atual.row) || (quando(t) === quando(atual.row) && atual.row.total === null)) {
-      escolhidos.set(chave, { row: t, ordem });
-    }
-  });
-
-  const definir = (disc, ordem, dados) => {
-    if (dados.valor === null || dados.valor === undefined || dados.valor === '' || isNaN(Number(dados.valor))) return;
-    if (!_notaOficial[disc]) _notaOficial[disc] = {};
-    _notaOficial[disc][ordem] = { ...dados, valor: Number(dados.valor) };
-  };
-  escolhidos.forEach(({row, ordem}) => {
-    definir(discPorTd[row.turma_disciplina_id], ordem, { valor: row.total, origem: 'totais_disciplina_trimestre' });
-  });
-
-  // Confirmadas: apenas complementam, nunca sobrescrevem o total
+  // Fonte oficial única: notas_confirmadas.nota_final (ausência não vira zero)
   window._confirmadas = {};
-  (totais ? (confirmadas||[]) : []).forEach(c => {
+  (confirmadas||[]).forEach(c => {
     if (c.turma_id && c.turma_id !== turmaId) { console.info('[SIALUNO] Registro de outra turma não exibido:', c); return; }
     const disc = discPorTd[c.turma_disciplina_id];
     if (!disc) { foraDaTurma.push(c); return; }
-    const ordem = normDivKey(c.trimestre);
+    const ordem = ordemDe(c);
     if (ordem === null || (temCatalogo && !_divisoesCatalog[ordem])) {
       semPar.add('confirmada:' + c.id);
       console.warn('[SIALUNO] Nota confirmada sem divisão correspondente:', c);
       return;
     }
     (window._confirmadas[disc] = window._confirmadas[disc] || {})[ordem] = c;
-    const atual = _notaOficial[disc] && _notaOficial[disc][ordem];
-    if (!atual) {
-      definir(disc, ordem, { valor: c.nota_final, origem: 'notas_confirmadas', soma_original: c.soma_original });
-    } else if (c.nota_final != null && Math.abs(Number(c.nota_final) - atual.valor) >= 0.005) {
-      console.warn('[SIALUNO] Nota confirmada difere do total oficial (exibido o total):', c);
-    }
+    definir(disc, ordem, { valor: c.nota_final, origem: 'notas_confirmadas', soma_original: c.soma_original });
   });
 
   // Registros de outra turma (ex.: ano anterior) ficam só no console; órfãos geram aviso
@@ -2328,6 +2298,23 @@ function pwaDismiss() {
 }
 
 window.addEventListener('appinstalled', () => pwaDismiss());
+</script>
+<script>
+// Etapa 5 (SIALUNO): apenas apresenta D/SL oficiais; não recalcula resultado.
+function rotuloResultadoD(d){return {APV:'Aprovado',REC:'Em recuperação',REP:'Reprovado'}[d]||'Pendente';}
+function rotuloSL(sl){return sl==='ENCERRADA'?'Encerrada':'Ativa';}
+</script>
+<script>
+// SIALUNO: só apresenta dado oficial, sem recalcular.
+function rotuloFrequencia(f){return f&&f.percentual!=null?f.percentual+'%':'Sem dados';}
+</script>
+<script>
+// SIALUNO: só apresenta dado oficial, sem recalcular.
+function rotuloConfiguracao(c){return c?'Média mínima '+c.mediaMinima:'Configuração ausente';}
+</script>
+<script>
+// SIALUNO: só apresenta dado oficial, sem recalcular.
+function rotuloAnoHistorico(a){return a.anoLetivo+' — '+rotuloSL(a.situacaoSL);}
 </script>
 </body>
 </html>
