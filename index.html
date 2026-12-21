@@ -106,39 +106,105 @@
     @media(max-width:800px){.hero{padding:44px 20px}.hero-inner{grid-template-columns:1fr}.features{grid-template-columns:1fr 1fr;padding:36px 20px 12px}.como{padding:20px}.como-box{grid-template-columns:1fr;padding:26px}}
     @media(max-width:480px){.features{grid-template-columns:1fr}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+    /* Landing institucional SIALUNO v2 — nível SIDED/SIREDE, paleta azul própria */
+    .govbar{background:#0F2A5C;color:#DBEAFE;font-size:12.5px;font-weight:600}
+    .govbar-inner{max-width:1180px;margin:0 auto;padding:8px 32px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .govbar strong{color:#fff}
+    nav{padding:0 32px}
+    .nav-inner{max-width:1180px;margin:0 auto;width:100%;display:flex;align-items:center;justify-content:space-between;gap:20px}
+    .nav-links{display:flex;align-items:center;gap:26px}
+    .nav-links a{color:#1E3A8A;text-decoration:none;font-size:14px;font-weight:700}
+    .nav-links a:hover{color:#2563EB}
+    .hero{padding:72px 32px 84px}
+    .hero-actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:6px}
+    .btn-ghost{padding:15px 26px;border:2px solid #93C5FD;border-radius:12px;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
+    .btn-ghost:hover{border-color:#fff}
+    .hero-note{margin-top:20px;font-size:14px;color:#BFDBFE;display:flex;gap:9px;align-items:center}
+    .hero-panel{box-shadow:0 18px 44px rgba(15,42,92,.35)}
+    .hero-panel .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+    .hero-panel .panel-head span{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#2563EB;background:#DBEAFE;padding:5px 10px;border-radius:999px}
+    .hero-panel li{align-items:center}
+    .hero-panel .ic{width:42px;height:42px;flex:none;display:grid;place-items:center;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:11px;color:#1D4ED8}
+    .hero-panel li div{display:flex;flex-direction:column}
+    .hero-panel li small{color:#64748B;font-size:12.5px}
+    .block{max-width:1180px;margin:0 auto;padding:64px 32px 8px}
+    .section-head{max-width:720px;margin-bottom:34px}
+    .kicker{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#2563EB}
+    .section-head h2{font-size:clamp(26px,3.4vw,36px);line-height:1.15;color:#1E3A8A;margin:10px 0}
+    .section-head p{color:#64748B;font-size:16px;line-height:1.65}
+    .features{max-width:1180px;padding:0 32px 16px;grid-template-columns:repeat(3,1fr);gap:20px}
+    .feat-card{border-top:4px solid #BFDBFE;padding:28px 24px;transition:transform .2s,border-color .2s}
+    .feat-card:hover{transform:translateY(-5px);border-color:#2563EB;border-top-color:#2563EB;box-shadow:none}
+    .feat-icon{width:52px;height:52px;border-radius:14px;font-size:0}
+    .feat-title{font-size:17px;color:#1E3A8A;margin-bottom:8px}
+    .feat-desc{font-size:14.5px}
+    .como{max-width:1180px;padding:48px 32px}
+    .como-box{padding:42px}
+    .como-box>p{grid-column:1/-1;color:#BFDBFE;line-height:1.65;max-width:680px}
+    .passo strong{display:block;font-size:16px;margin-bottom:6px}
+    .cta{max-width:1180px;margin:0 auto;padding:8px 32px 64px}
+    .cta-inner{background:#2563EB;border-radius:20px;padding:42px;display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;color:#fff}
+    .cta-inner h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+    .cta-inner p{color:#DBEAFE;line-height:1.6;max-width:560px}
+    footer{display:block;padding:0}
+    .footer-inner{max-width:1180px;margin:0 auto;padding:36px 32px;display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}
+    .footer-inner .fbrand{font-size:20px;font-weight:800;color:#fff}
+    .footer-inner p{max-width:420px;line-height:1.6;margin-top:8px}
+    .footer-links{display:flex;flex-direction:column;gap:10px}
+    .footer-links a{color:#BFDBFE;text-decoration:none;font-weight:700;font-size:14px}
+    .footer-links a:hover{color:#fff}
+    .footer-bottom{border-top:1px solid #1E40AF}
+    .footer-bottom-inner{max-width:1180px;margin:0 auto;padding:16px 32px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:12.5px}
+    .reveal{animation:popIn .55s ease both}
+    @media(max-width:900px){.features{grid-template-columns:1fr 1fr}.nav-links a{display:none}}
+    @media(max-width:800px){.govbar-inner,.block,.como,.cta{padding-left:20px;padding-right:20px}.features{padding:0 20px 8px}.como-box{padding:28px}.cta-inner{padding:30px}.footer-inner,.footer-bottom-inner{padding-left:20px;padding-right:20px}}
+    @media(max-width:560px){.features{grid-template-columns:1fr}.btn-hero,.btn-ghost{width:100%;text-align:center}.nav-cta{padding:10px 14px}}
   </style>
 </head>
 <body>
 <div class="faixa" aria-hidden="true"><span></span><span></span><span></span></div>
-<nav>
+<div class="govbar"><div class="govbar-inner"><span><strong>SIGEIA</strong> · Plataforma de Gestão Educacional</span><span>Acesso restrito · Rede de ensino</span></div></div>
+<nav><div class="nav-inner">
   <a class="nav-brand" href="#"><img src="sialuno_logo.png" alt="SIALUNO"/><span>SIALUNO<small>Portal do aluno e do responsável</small></span></a>
-  <button class="nav-cta" onclick="abrirLogin()">ACESSAR O SISTEMA</button>
-</nav>
+  <div class="nav-links"><a href="#recursos">Recursos</a><a href="#como-acessar">Como acessar</a><button class="nav-cta" onclick="abrirLogin()">ACESSAR O SISTEMA</button></div>
+</div></nav>
 <section class="hero"><div class="hero-inner">
-  <div>
+  <div class="reveal">
     <div class="badge"><span class="badge-dot"></span>Área do estudante e do responsável</div>
     <h1>Sua vida escolar,<br/><span>em um só lugar.</span></h1>
     <p>O SIALUNO reúne notas, frequência, horários e avisos da escola para alunos e responsáveis acompanharem o ano letivo com segurança.</p>
-    <button class="btn-hero" onclick="abrirLogin()">ACESSAR O SISTEMA →</button>
+    <div class="hero-actions"><button class="btn-hero" onclick="abrirLogin()">ACESSAR O SISTEMA →</button><a class="btn-ghost" href="#como-acessar">Como acessar</a></div>
+    <p class="hero-note"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Aluno entra com CPF ou matrícula. Responsável entra com o CPF próprio.</p>
   </div>
-  <aside class="hero-panel"><h2>Como funciona o acesso</h2><ul>
-    <li><b>1</b><span><strong>Aluno:</strong> CPF ou código de matrícula e senha com a data de nascimento.</span></li>
-    <li><b>2</b><span><strong>Responsável:</strong> CPF próprio e senha criada no primeiro acesso.</span></li>
-    <li><b>3</b><span>Mais de um filho? Você escolhe qual aluno acompanhar após entrar.</span></li>
+  <aside class="hero-panel reveal"><div class="panel-head"><h2>O que você acompanha</h2><span>Ano letivo</span></div><ul>
+    <li><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></span><div><strong>Notas e médias</strong><small>resultados oficiais por disciplina</small></div></li>
+    <li><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></span><div><strong>Frequência</strong><small>presenças e faltas do ano</small></div></li>
+    <li><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><div><strong>Horários</strong><small>grade de aulas da turma</small></div></li>
+    <li><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><div><strong>Avisos da escola</strong><small>comunicados importantes</small></div></li>
   </ul></aside>
 </div></section>
+<section class="block" id="recursos"><div class="section-head reveal"><span class="kicker">Recursos</span><h2>Tudo o que aluno e responsável precisam acompanhar</h2><p>Informações oficiais da escola, organizadas para consulta rápida no celular ou no computador.</p></div></section>
 <div class="features">
-  <div class="feat-card"><div class="feat-icon">N</div><div class="feat-title">Notas e médias</div><div class="feat-desc">Avaliações e resultados oficiais por disciplina.</div></div>
-  <div class="feat-card"><div class="feat-icon">F</div><div class="feat-title">Frequência</div><div class="feat-desc">Presenças, faltas e acompanhamento do ano letivo.</div></div>
-  <div class="feat-card"><div class="feat-icon">H</div><div class="feat-title">Horários</div><div class="feat-desc">Grade de aulas da turma sempre à mão.</div></div>
-  <div class="feat-card"><div class="feat-icon">A</div><div class="feat-title">Avisos da escola</div><div class="feat-desc">Comunicados importantes para alunos e responsáveis.</div></div>
+  <div class="feat-card reveal"><div class="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></div><div class="feat-title">Notas e médias</div><div class="feat-desc">Avaliações e resultados oficiais por disciplina, trimestre a trimestre.</div></div>
+  <div class="feat-card reveal"><div class="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></div><div class="feat-title">Frequência</div><div class="feat-desc">Presenças, faltas e acompanhamento do ano letivo em um só painel.</div></div>
+  <div class="feat-card reveal"><div class="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div><div class="feat-title">Horários</div><div class="feat-desc">Grade de aulas da turma sempre à mão, sem precisar perguntar na secretaria.</div></div>
+  <div class="feat-card reveal"><div class="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div><div class="feat-title">Avisos da escola</div><div class="feat-desc">Comunicados importantes para alunos e responsáveis, direto da escola.</div></div>
+  <div class="feat-card reveal"><div class="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="feat-title">Mais de um filho</div><div class="feat-desc">O responsável vincula os filhos e escolhe qual aluno acompanhar ao entrar.</div></div>
+  <div class="feat-card reveal"><div class="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="feat-title">Acesso protegido</div><div class="feat-desc">Login em duas etapas, com bloqueio após 3 tentativas incorretas.</div></div>
 </div>
-<section class="como"><div class="como-box"><h2>Primeiro acesso do responsável</h2>
-  <div class="passo"><b>1</b>Digite seu CPF na aba Responsável e avance.</div>
-  <div class="passo"><b>2</b>Confirme os dados de um filho: CPF ou matrícula, nome e nascimento.</div>
-  <div class="passo"><b>3</b>Crie sua senha própria e entre. Se esquecer, a secretaria redefine e você recadastra.</div>
+<section class="como" id="como-acessar"><div class="como-box reveal"><h2>Como acessar</h2>
+  <p>Aluno e responsável têm entradas próprias, na mesma tela. No primeiro acesso, o responsável confirma os dados de um filho e cria a senha dele.</p>
+  <div class="passo"><b>1</b><strong>Escolha quem você é</strong>Na tela de acesso, selecione a aba Aluno ou Responsável.</div>
+  <div class="passo"><b>2</b><strong>Informe o login</strong>Aluno: CPF ou código de matrícula. Responsável: CPF próprio.</div>
+  <div class="passo"><b>3</b><strong>Digite a senha</strong>Aluno: data de nascimento sem barras. Responsável: senha criada no primeiro acesso.</div>
 </div></section>
-<footer><span><strong>SIALUNO</strong> · Portal do aluno e do responsável</span><span>Uso exclusivo da rede de ensino · Integrado ao SIGEIA</span></footer>
+<section class="cta"><div class="cta-inner reveal"><div><h2>Pronto para acompanhar o ano letivo?</h2><p>Entre com seu CPF ou código de matrícula e veja notas, frequência, horários e avisos.</p></div><button class="btn-hero" onclick="abrirLogin()">ACESSAR O SISTEMA →</button></div></section>
+<footer>
+  <div class="footer-inner"><div><span class="fbrand">SIALUNO</span><p>Portal do aluno e do responsável, integrado ao ecossistema SIGEIA.</p></div>
+  <div class="footer-links"><a href="#recursos">Recursos</a><a href="#como-acessar">Como acessar</a></div></div>
+  <div class="footer-bottom"><div class="footer-bottom-inner"><span>Uso exclusivo da rede de ensino</span><span>Integrado ao SIGEIA</span></div></div>
+</footer>
 <div class="overlay" id="overlay">
   <div class="login-card">
     <button class="close-btn" onclick="fecharLogin()">✕</button>
