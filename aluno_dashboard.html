@@ -1028,10 +1028,10 @@ function mostrarAviso(idAlvo, mensagens) {
 async function init() {
   try {
     const raw = sessionStorage.getItem('ded_user');
-    if (!raw) { window.location.href = 'login.html'; return; }
+    if (!raw) { window.location.href = 'index.html'; return; }
     currentUser = JSON.parse(raw);
-    if (currentUser.role !== 'aluno') {
-      window.location.href = 'login.html'; return;
+    if (currentUser.role !== 'aluno' && currentUser.role !== 'representante') {
+      window.location.href = 'index.html'; return;
     }
 
     await loadAluno();           // 1º: carrega currentAluno (turma_id vem daqui)
@@ -1047,7 +1047,7 @@ async function init() {
         <div style="font-size:28px;margin-bottom:12px">⚠️</div>
         <div style="font-size:14px;font-weight:700;color:#F87171;margin-bottom:8px">Erro ao carregar</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:20px">${err.message||err}</div>
-        <button onclick="sessionStorage.clear();location.href='login.html'" style="padding:10px 22px;background:#2563EB;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700">Voltar ao login</button>
+        <button onclick="sessionStorage.clear();location.href='index.html'" style="padding:10px 22px;background:#2563EB;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700">Voltar ao login</button>
       </div>`;
   }
 }
@@ -2237,7 +2237,7 @@ function showToast(msg){
 }
 function handleLogout(){
   sessionStorage.clear();
-  window.location.href='login.html';
+  window.location.href='index.html';
 }
 
 // ===== START =====
