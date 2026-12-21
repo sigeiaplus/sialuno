@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /$
+Disallow: /aluno_dashboard.html
+
+Sitemap: https://sialuno.vercel.app/sitemap.xml
