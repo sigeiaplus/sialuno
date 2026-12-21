@@ -77,20 +77,68 @@
     .aluno-opcao b{display:block;font-size:14px;color:var(--text)}
     .aluno-opcao span{font-size:12px;color:var(--muted)}
     @media(max-width:600px){nav{padding:0 16px}.features{padding:40px 16px 60px}.login-card{padding:32px 22px}}
+
+    /* Landing institucional SIALUNO */
+    body{background:#EFF6FF}
+    .faixa{display:flex;height:6px}.faixa span:nth-child(1){flex:3;background:#1E3A8A}.faixa span:nth-child(2){flex:5;background:#2563EB}.faixa span:nth-child(3){flex:2;background:#38BDF8}
+    nav{position:sticky;background:#fff;box-shadow:none;border-bottom:1px solid #BFDBFE;height:68px}
+    .nav-brand span{color:#1E3A8A}.nav-brand small{display:block;font-size:11px;color:#64748B;font-weight:600}
+    .nav-cta{background:#2563EB;color:#fff;padding:11px 22px;border-radius:10px}
+    .hero{min-height:auto;background:linear-gradient(150deg,#1E3A8A,#2563EB 65%,#0EA5E9);text-align:left;align-items:stretch;padding:64px 32px}
+    .hero::after{display:none}.hero-inner{max-width:1120px;margin:0 auto;width:100%;display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;position:relative;z-index:1}
+    .badge{background:#fff;border:none;color:#1D4ED8}.badge-dot{background:#2563EB}
+    .hero h1{font-size:clamp(40px,6vw,68px);letter-spacing:-.02em}.hero h1 span{opacity:1;color:#BAE6FD;font-weight:800}
+    .hero p{color:#DBEAFE;font-size:17px;max-width:540px}
+    .btn-hero{box-shadow:0 4px 0 #1E3A8A;border-radius:12px;padding:16px 30px}
+    .hero-panel{background:#fff;border-radius:20px;padding:26px;color:#0F172A;animation:popIn .5s ease both}
+    .hero-panel h2{font-size:17px;color:#1E3A8A;margin-bottom:16px}
+    .hero-panel li{list-style:none;display:flex;gap:12px;padding:12px 0;border-top:1px solid #DBEAFE;font-size:14px;line-height:1.5}
+    .hero-panel li b{color:#1D4ED8}
+    .features{max-width:1120px;padding:56px 32px 24px;grid-template-columns:repeat(4,1fr)}
+    .feat-card{border-color:#BFDBFE;box-shadow:none;border-radius:16px}
+    .feat-icon{width:44px;height:44px;display:grid;place-items:center;background:#DBEAFE;color:#1D4ED8;border-radius:12px;font-size:20px;font-weight:800}
+    .como{max-width:1120px;margin:0 auto;padding:32px}
+    .como-box{background:#1E3A8A;color:#fff;border-radius:20px;padding:36px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px}
+    .como h2{grid-column:1/-1;font-size:24px}.passo{background:#2563EB;border-radius:14px;padding:20px;line-height:1.55;font-size:14px}
+    .passo b{display:grid;place-items:center;width:34px;height:34px;background:#fff;color:#1D4ED8;border-radius:50%;margin-bottom:12px}
+    footer{background:#0F2A5C;color:#BFDBFE;padding:22px 32px;font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    footer strong{color:#fff}
+    @media(max-width:800px){.hero{padding:44px 20px}.hero-inner{grid-template-columns:1fr}.features{grid-template-columns:1fr 1fr;padding:36px 20px 12px}.como{padding:20px}.como-box{grid-template-columns:1fr;padding:26px}}
+    @media(max-width:480px){.features{grid-template-columns:1fr}}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   </style>
 </head>
 <body>
+<div class="faixa" aria-hidden="true"><span></span><span></span><span></span></div>
 <nav>
-  <a class="nav-brand" href="#"><img src="sialuno_logo.png" alt="SIALUNO"/><span>SIALUNO</span></a>
-  <button class="nav-cta" onclick="abrirLogin()">Acessar</button>
+  <a class="nav-brand" href="#"><img src="sialuno_logo.png" alt="SIALUNO"/><span>SIALUNO<small>Portal do aluno e do responsável</small></span></a>
+  <button class="nav-cta" onclick="abrirLogin()">ACESSAR O SISTEMA</button>
 </nav>
-<section class="hero">
-  <div class="badge"><span class="badge-dot"></span>Área do Estudante</div>
-  <h1>Sua escola,<br/><span>no seu bolso.</span></h1>
-  <p>Notas, frequência, horários e avisos — tudo que você precisa saber sobre sua vida escolar.</p>
-  <button class="btn-hero" onclick="abrirLogin()">Entrar no sistema →</button>
-</section>
-<div class="features"><div class="feat-card"><div class="feat-icon">📚</div><div class="feat-title">Minhas Notas</div><div class="feat-desc">Veja avaliações e médias em tempo real.</div></div><div class="feat-card"><div class="feat-icon">📅</div><div class="feat-title">Horários</div><div class="feat-desc">Grade de aulas e calendário escolar.</div></div><div class="feat-card"><div class="feat-icon">🔔</div><div class="feat-title">Avisos</div><div class="feat-desc">Comunicados da escola e professores.</div></div><div class="feat-card"><div class="feat-icon">📈</div><div class="feat-title">Frequência</div><div class="feat-desc">Histórico de presença e faltas.</div></div></div>
+<section class="hero"><div class="hero-inner">
+  <div>
+    <div class="badge"><span class="badge-dot"></span>Área do estudante e do responsável</div>
+    <h1>Sua vida escolar,<br/><span>em um só lugar.</span></h1>
+    <p>O SIALUNO reúne notas, frequência, horários e avisos da escola para alunos e responsáveis acompanharem o ano letivo com segurança.</p>
+    <button class="btn-hero" onclick="abrirLogin()">ACESSAR O SISTEMA →</button>
+  </div>
+  <aside class="hero-panel"><h2>Como funciona o acesso</h2><ul>
+    <li><b>1</b><span><strong>Aluno:</strong> CPF ou código de matrícula e senha com a data de nascimento.</span></li>
+    <li><b>2</b><span><strong>Responsável:</strong> CPF próprio e senha criada no primeiro acesso.</span></li>
+    <li><b>3</b><span>Mais de um filho? Você escolhe qual aluno acompanhar após entrar.</span></li>
+  </ul></aside>
+</div></section>
+<div class="features">
+  <div class="feat-card"><div class="feat-icon">N</div><div class="feat-title">Notas e médias</div><div class="feat-desc">Avaliações e resultados oficiais por disciplina.</div></div>
+  <div class="feat-card"><div class="feat-icon">F</div><div class="feat-title">Frequência</div><div class="feat-desc">Presenças, faltas e acompanhamento do ano letivo.</div></div>
+  <div class="feat-card"><div class="feat-icon">H</div><div class="feat-title">Horários</div><div class="feat-desc">Grade de aulas da turma sempre à mão.</div></div>
+  <div class="feat-card"><div class="feat-icon">A</div><div class="feat-title">Avisos da escola</div><div class="feat-desc">Comunicados importantes para alunos e responsáveis.</div></div>
+</div>
+<section class="como"><div class="como-box"><h2>Primeiro acesso do responsável</h2>
+  <div class="passo"><b>1</b>Digite seu CPF na aba Responsável e avance.</div>
+  <div class="passo"><b>2</b>Confirme os dados de um filho: CPF ou matrícula, nome e nascimento.</div>
+  <div class="passo"><b>3</b>Crie sua senha própria e entre. Se esquecer, a secretaria redefine e você recadastra.</div>
+</div></section>
+<footer><span><strong>SIALUNO</strong> · Portal do aluno e do responsável</span><span>Uso exclusivo da rede de ensino · Integrado ao SIGEIA</span></footer>
 <div class="overlay" id="overlay">
   <div class="login-card">
     <button class="close-btn" onclick="fecharLogin()">✕</button>
