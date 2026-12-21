@@ -153,13 +153,13 @@
     <!-- Etapa 1: login -->
     <div class="etapa active" id="etapa-login">
       <div class="form-group"><label class="form-label" id="label-login">CPF ou código de matrícula</label>
-      <input class="form-input" id="inp-login" type="text" inputmode="numeric" placeholder="Digite seu CPF ou matrícula" autocomplete="username" oninput="mascaraLogin(this)"/></div>
+      <input class="form-input" id="inp-login" type="text" inputmode="numeric" placeholder="Digite seu CPF ou matrícula" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore oninput="mascaraLogin(this)"/></div>
       <button class="btn-login" id="btn-proximo" onclick="proximo()"><span class="spinner" id="spinner1"></span><span id="btn-proximo-txt">Próximo</span></button>
     </div>
     <!-- Etapa 2: senha -->
     <div class="etapa" id="etapa-senha">
       <div class="login-resumo"><span>👤</span><span id="resumo-login"></span></div>
-      <div class="form-group"><label class="form-label">Senha</label><div class="input-wrap"><input class="form-input" id="inp-senha" type="password" placeholder="••••••••" autocomplete="current-password" style="padding-right:40px"/><button class="eye-btn" onclick="toggleSenha()" type="button"><svg id="eye-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="form-group"><label class="form-label">Senha</label><div class="input-wrap"><input class="form-input" id="inp-senha" type="password" placeholder="••••••••" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore style="padding-right:40px"/><button class="eye-btn" onclick="toggleSenha()" type="button"><svg id="eye-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div class="hint" id="hint-senha"></div></div>
       <button class="btn-login" id="btn-login" onclick="fazerLogin()"><span class="spinner" id="spinner"></span><span id="btn-txt">Entrar</span></button>
       <button class="btn-voltar" onclick="voltarEtapa('etapa-login')" type="button">← Voltar</button>
@@ -174,9 +174,9 @@
       <div class="form-group"><label class="form-label">Data de nascimento do filho</label>
       <input class="form-input" id="inp-filho-nasc" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraData(this)"/></div>
       <div class="form-group"><label class="form-label">Crie sua senha</label>
-      <input class="form-input" id="inp-nova-senha" type="password" placeholder="Mínimo 8 caracteres, letra e número" autocomplete="new-password"/></div>
+      <input class="form-input" id="inp-nova-senha" type="password" placeholder="Mínimo 8 caracteres, letra e número" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore/></div>
       <div class="form-group"><label class="form-label">Confirme a senha</label>
-      <input class="form-input" id="inp-confirma-senha" type="password" placeholder="Repita a senha" autocomplete="new-password"/></div>
+      <input class="form-input" id="inp-confirma-senha" type="password" placeholder="Repita a senha" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore/></div>
       <button class="btn-login" id="btn-primeiro" onclick="primeiroAcesso()"><span class="spinner" id="spinner2"></span><span id="btn-primeiro-txt">Criar senha e entrar</span></button>
       <button class="btn-voltar" onclick="voltarEtapa('etapa-login')" type="button">← Voltar</button>
     </div>
@@ -195,7 +195,7 @@
       <div class="form-group"><label class="form-label">Data de nascimento do filho</label>
       <input class="form-input" id="inp-vinc-nasc" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraData(this)"/></div>
       <div class="form-group"><label class="form-label">Sua senha de responsável</label>
-      <input class="form-input" id="inp-vinc-senha" type="password" placeholder="••••••••" autocomplete="current-password"/></div>
+      <input class="form-input" id="inp-vinc-senha" type="password" placeholder="••••••••" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore/></div>
       <button class="btn-login" id="btn-vincular" onclick="vincularFilho()"><span class="spinner" id="spinner3"></span><span id="btn-vincular-txt">Vincular filho</span></button>
       <button class="btn-voltar" onclick="mostrarEtapa('etapa-alunos')" type="button">← Voltar</button>
     </div>
