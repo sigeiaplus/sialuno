@@ -11,7 +11,6 @@
   <link rel="manifest" href="manifest.json"/>
   <title>SIALUNO — Portal do Aluno</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
     :root{--accent:#2563EB;--text:#0F172A;--muted:#64748B;--border:#E2E8F0;--bg:#F0F4FF;--card:#fff;}
@@ -61,15 +60,22 @@
     .btn-login:hover{opacity:0.9}
     .btn-login:active{transform:scale(0.98)}
     .btn-login:disabled{opacity:0.55;cursor:not-allowed}
-    .divider{display:flex;align-items:center;gap:10px;margin:16px 0}
-    .divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--border)}
-    .divider span{font-size:11px;color:var(--muted)}
-    .btn-google{width:100%;padding:11px;background:var(--bg);border:1.5px solid var(--border);border-radius:9px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px;transition:background 0.2s,border-color 0.2s;}
-    .btn-google:hover{background:var(--card);border-color:#2563EB}
-    .btn-google svg{width:18px;height:18px}
     .error-msg{display:none;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px 12px;font-size:13px;color:#EF4444;margin-bottom:12px;text-align:center;}
     .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;display:none}
     @keyframes spin{to{transform:rotate(360deg)}}
+    .tabs{display:flex;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:4px;margin-bottom:20px}
+    .tab{flex:1;padding:9px;border:none;background:none;border-radius:7px;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;transition:all 0.2s}
+    .tab.active{background:#2563EB;color:#fff;box-shadow:0 2px 8px rgba(37,99,235,0.3)}
+    .etapa{display:none;animation:popIn 0.25s ease}
+    .etapa.active{display:block}
+    .btn-voltar{width:100%;padding:10px;margin-top:8px;background:none;border:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+    .btn-voltar:hover{color:#2563EB}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+    .login-resumo{display:flex;align-items:center;gap:8px;background:var(--bg);border:1.5px solid var(--border);border-radius:9px;padding:10px 13px;margin-bottom:14px;font-size:14px;font-weight:700}
+    .aluno-opcao{width:100%;text-align:left;padding:13px 15px;margin-bottom:10px;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;transition:border-color 0.2s}
+    .aluno-opcao:hover{border-color:#2563EB}
+    .aluno-opcao b{display:block;font-size:14px;color:var(--text)}
+    .aluno-opcao span{font-size:12px;color:var(--muted)}
     @media(max-width:600px){nav{padding:0 16px}.features{padding:40px 16px 60px}.login-card{padding:32px 22px}}
   </style>
 </head>
@@ -89,50 +95,162 @@
   <div class="login-card">
     <button class="close-btn" onclick="fecharLogin()">✕</button>
     <div class="lcard-logo"><img src="sialuno_logo.png" alt="SIALUNO"/><div><div class="lcard-logo-name">SIALUNO</div><div class="lcard-logo-sub">Minha Vida Escolar</div></div></div>
-    <div class="lcard-title">Bem-vindo de volta</div>
-    <div class="lcard-sub">Acesse com seu login institucional</div>
+    <div class="lcard-title" id="lcard-title">Bem-vindo</div>
+    <div class="lcard-sub" id="lcard-sub">Acesse com seu CPF ou código de matrícula</div>
     <div id="error-msg" class="error-msg"></div>
-    <div class="form-group"><label class="form-label">Login</label><input class="form-input" id="inp-login" type="text" placeholder="Seu login institucional" autocomplete="username"/></div>
-    <div class="form-group"><label class="form-label">Senha</label><div class="input-wrap"><input class="form-input" id="inp-senha" type="password" placeholder="••••••••" autocomplete="current-password" style="padding-right:40px"/><button class="eye-btn" onclick="toggleSenha()" type="button"><svg id="eye-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-    <button class="btn-login" id="btn-login" onclick="fazerLogin()"><span class="spinner" id="spinner"></span><span id="btn-txt">Entrar</span></button>
-    <div class="divider"><span>ou</span></div>
-    <button class="btn-google" onclick="loginGoogle()">
-      <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.35-8.16 2.35-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
-      Entrar com Google
-    </button>
+    <div class="tabs" id="tabs">
+      <button class="tab active" id="tab-aluno" onclick="trocarTipo('aluno')" type="button">Aluno</button>
+      <button class="tab" id="tab-responsavel" onclick="trocarTipo('responsavel')" type="button">Responsável</button>
+    </div>
+    <!-- Etapa 1: login -->
+    <div class="etapa active" id="etapa-login">
+      <div class="form-group"><label class="form-label" id="label-login">CPF ou código de matrícula</label>
+      <input class="form-input" id="inp-login" type="text" inputmode="numeric" placeholder="Digite seu CPF ou matrícula" autocomplete="username" oninput="mascaraLogin(this)"/></div>
+      <button class="btn-login" id="btn-proximo" onclick="proximo()"><span class="spinner" id="spinner1"></span><span id="btn-proximo-txt">Próximo</span></button>
+    </div>
+    <!-- Etapa 2: senha -->
+    <div class="etapa" id="etapa-senha">
+      <div class="login-resumo"><span>👤</span><span id="resumo-login"></span></div>
+      <div class="form-group"><label class="form-label">Senha</label><div class="input-wrap"><input class="form-input" id="inp-senha" type="password" placeholder="••••••••" autocomplete="current-password" style="padding-right:40px"/><button class="eye-btn" onclick="toggleSenha()" type="button"><svg id="eye-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="hint" id="hint-senha"></div></div>
+      <button class="btn-login" id="btn-login" onclick="fazerLogin()"><span class="spinner" id="spinner"></span><span id="btn-txt">Entrar</span></button>
+      <button class="btn-voltar" onclick="voltarEtapa('etapa-login')" type="button">← Voltar</button>
+    </div>
+    <!-- Primeiro acesso do responsável -->
+    <div class="etapa" id="etapa-primeiro">
+      <div class="hint" style="margin-bottom:14px">Primeiro acesso: confirme os dados de um filho e crie sua senha.</div>
+      <div class="form-group"><label class="form-label">CPF ou matrícula do filho</label>
+      <input class="form-input" id="inp-filho-login" type="text" inputmode="numeric" placeholder="CPF ou código de matrícula" oninput="mascaraLogin(this)"/></div>
+      <div class="form-group"><label class="form-label">Nome completo do filho</label>
+      <input class="form-input" id="inp-filho-nome" type="text" placeholder="Nome completo do aluno" autocomplete="off"/></div>
+      <div class="form-group"><label class="form-label">Data de nascimento do filho</label>
+      <input class="form-input" id="inp-filho-nasc" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraData(this)"/></div>
+      <div class="form-group"><label class="form-label">Crie sua senha</label>
+      <input class="form-input" id="inp-nova-senha" type="password" placeholder="Mínimo 8 caracteres, letra e número" autocomplete="new-password"/></div>
+      <div class="form-group"><label class="form-label">Confirme a senha</label>
+      <input class="form-input" id="inp-confirma-senha" type="password" placeholder="Repita a senha" autocomplete="new-password"/></div>
+      <button class="btn-login" id="btn-primeiro" onclick="primeiroAcesso()"><span class="spinner" id="spinner2"></span><span id="btn-primeiro-txt">Criar senha e entrar</span></button>
+      <button class="btn-voltar" onclick="voltarEtapa('etapa-login')" type="button">← Voltar</button>
+    </div>
+    <!-- Seleção do aluno (responsável com mais de um filho) -->
+    <div class="etapa" id="etapa-alunos">
+      <div class="hint" style="margin-bottom:14px">Selecione o aluno que deseja acompanhar:</div>
+      <div id="lista-alunos"></div>
+      <button class="btn-voltar" onclick="mostrarEtapa('etapa-vincular')" type="button">+ Vincular outro filho</button>
+    </div>
+    <!-- Vincular outro filho -->
+    <div class="etapa" id="etapa-vincular">
+      <div class="form-group"><label class="form-label">CPF ou matrícula do filho</label>
+      <input class="form-input" id="inp-vinc-login" type="text" inputmode="numeric" placeholder="CPF ou código de matrícula" oninput="mascaraLogin(this)"/></div>
+      <div class="form-group"><label class="form-label">Nome completo do filho</label>
+      <input class="form-input" id="inp-vinc-nome" type="text" placeholder="Nome completo do aluno" autocomplete="off"/></div>
+      <div class="form-group"><label class="form-label">Data de nascimento do filho</label>
+      <input class="form-input" id="inp-vinc-nasc" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraData(this)"/></div>
+      <div class="form-group"><label class="form-label">Sua senha de responsável</label>
+      <input class="form-input" id="inp-vinc-senha" type="password" placeholder="••••••••" autocomplete="current-password"/></div>
+      <button class="btn-login" id="btn-vincular" onclick="vincularFilho()"><span class="spinner" id="spinner3"></span><span id="btn-vincular-txt">Vincular filho</span></button>
+      <button class="btn-voltar" onclick="mostrarEtapa('etapa-alunos')" type="button">← Voltar</button>
+    </div>
   </div>
 </div>
 <script>
   const SB_URL='https://biocjxggjjfeqmpuysik.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpb2NqeGdnampmZXFtcHV5c2lrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxODUwOTQsImV4cCI6MjA4OTc2MTA5NH0.3bL3dKqiWGoHROE6vSzf-7Orp0GLcLpn4mHtUSwC0dU',DASH='aluno_dashboard.html';
-  const GOOGLE_CLIENT_ID='809381065699-dm4ie2ob9kioi4nh1ureufkorcc77kck.apps.googleusercontent.com';
+  let tipoAtual='aluno',loginAtual='',sessaoAtual=null;
   function abrirLogin(){document.getElementById('overlay').classList.add('active');setTimeout(()=>document.getElementById('inp-login').focus(),100)}
   function fecharLogin(){document.getElementById('overlay').classList.remove('active')}
   document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))fecharLogin()});
   function toggleSenha(){const i=document.getElementById('inp-senha'),ic=document.getElementById('eye-ic');if(i.type==='password'){i.type='text';ic.innerHTML='<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';}else{i.type='password';ic.innerHTML='<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';}}
   function mostrarErro(m){const e=document.getElementById('error-msg');e.textContent=m;e.style.display='block'}
   function esconderErro(){document.getElementById('error-msg').style.display='none'}
-  function setLoading(on){document.getElementById('btn-login').disabled=on;document.getElementById('spinner').style.display=on?'block':'none';document.getElementById('btn-txt').textContent=on?'Verificando...':'Entrar'}
-  function loginGoogle(){
-    const client=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'openid email profile',callback:async(r)=>{if(r.error){mostrarErro('Erro ao autenticar com o Google.');return;}await loginComGoogle(r.access_token);}});
-    client.requestAccessToken();
+  function digitos(v){return String(v||'').replace(/\D/g,'')}
+  function mascaraCpf(d){return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+  function mascaraLogin(i){const d=digitos(i.value).slice(0,11);i.value=d.length>8?mascaraCpf(d):d}
+  function mascaraData(i){const d=digitos(i.value).slice(0,8);i.value=d.replace(/(\d{2})(\d)/,'$1/$2').replace(/(\d{2})(\d)/,'$1/$2')}
+  function mostrarEtapa(id){document.querySelectorAll('.etapa').forEach(e=>e.classList.toggle('active',e.id===id));esconderErro()}
+  function voltarEtapa(id){mostrarEtapa(id);setTimeout(()=>document.getElementById('inp-login').focus(),100)}
+  function trocarTipo(t){tipoAtual=t;document.getElementById('tab-aluno').classList.toggle('active',t==='aluno');document.getElementById('tab-responsavel').classList.toggle('active',t==='responsavel');
+    document.getElementById('label-login').textContent=t==='aluno'?'CPF ou código de matrícula':'Seu CPF de responsável';
+    document.getElementById('inp-login').placeholder=t==='aluno'?'Digite seu CPF ou matrícula':'Digite seu CPF';
+    document.getElementById('lcard-sub').textContent=t==='aluno'?'Acesse com seu CPF ou código de matrícula':'Acesse com seu CPF de responsável';
+    mostrarEtapa('etapa-login');}
+  function setLoading(btn,spin,txt,on,label){document.getElementById(btn).disabled=on;document.getElementById(spin).style.display=on?'block':'none';document.getElementById(txt).textContent=on?'Verificando...':label}
+  async function chamar(body){
+    const res=await fetch(`${SB_URL}/functions/v1/sialuno-login`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY,'Authorization':`Bearer ${SB_KEY}`},body:JSON.stringify(body)});
+    const data=await res.json().catch(()=>({}));
+    if(res.status===429)throw new Error(`Muitas tentativas. Aguarde ${data.retry_after_seconds||60} segundos e tente novamente.`);
+    if(!res.ok)throw new Error(data.erro==='credenciais inválidas'?'Login ou senha incorretos.':(data.erro||'Erro de conexão. Tente novamente.'));
+    return data;
   }
-  async function loginComGoogle(token){
+  async function proximo(){
+    esconderErro();loginAtual=digitos(document.getElementById('inp-login').value);
+    if(!loginAtual){mostrarErro('Digite seu login.');return}
+    setLoading('btn-proximo','spinner1','btn-proximo-txt',true,'Próximo');
     try{
-      const p=await(await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:`Bearer ${token}`}})).json();
-      if(!p.email){mostrarErro('Não foi possível obter o e-mail do Google.');return;}
-      const res=await fetch(`${SB_URL}/rest/v1/users?email=ilike.${encodeURIComponent(p.email)}&select=id,login,role,nome,escola_id,escolas_ids,tipo_secretaria,aluno_id,turma_id`,{headers:{'apikey':SB_KEY,'Authorization':`Bearer ${SB_KEY}`}});
-      const data=await res.json();
-      if(Array.isArray(data)&&data.length>0){sessionStorage.setItem('ded_user',JSON.stringify(data[0]));window.location.href=DASH;}
-      else mostrarErro('Nenhuma conta encontrada para este e-mail do Google.');
-    }catch{mostrarErro('Erro de conexão. Tente novamente.')}
+      const r=await chamar({acao:'identificar',tipo:tipoAtual,login:loginAtual});
+      if(r.etapa==='primeiro_acesso'){document.getElementById('lcard-title').textContent='Primeiro acesso';mostrarEtapa('etapa-primeiro');setTimeout(()=>document.getElementById('inp-filho-login').focus(),100);}
+      else{document.getElementById('resumo-login').textContent=loginAtual.length===11?mascaraCpf(loginAtual):loginAtual;
+        document.getElementById('hint-senha').textContent=tipoAtual==='aluno'?'Sua senha é sua data de nascimento, sem barras. Exemplo: 01012010.':'';
+        mostrarEtapa('etapa-senha');setTimeout(()=>document.getElementById('inp-senha').focus(),100);}
+    }catch(e){mostrarErro(e.message)}finally{setLoading('btn-proximo','spinner1','btn-proximo-txt',false,'Próximo')}
+  }
+  function entrarComSessao(r){
+    sessaoAtual=r.usuario;
+    const alunos=r.alunos||r.usuario.alunos||[];
+    if(alunos.length>1){
+      document.getElementById('lcard-title').textContent='Olá, responsável';
+      document.getElementById('lcard-sub').textContent='Selecione o aluno';
+      document.getElementById('tabs').style.display='none';
+      const lista=document.getElementById('lista-alunos');lista.innerHTML='';
+      alunos.forEach(a=>{const b=document.createElement('button');b.className='aluno-opcao';b.type='button';
+        b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=a.nome;b.querySelector('span').textContent=a.turma||'';
+        b.onclick=()=>selecionarAluno(a);lista.appendChild(b);});
+      mostrarEtapa('etapa-alunos');
+    }else selecionarAluno(alunos[0]);
+  }
+  function selecionarAluno(a){
+    if(a){sessaoAtual.aluno_id=a.aluno_id;sessaoAtual.turma_id=a.turma_id;sessaoAtual.escola_id=a.escola_id;}
+    sessionStorage.setItem('ded_user',JSON.stringify(sessaoAtual));
+    window.location.href=DASH;
   }
   async function fazerLogin(){
-    const login=document.getElementById('inp-login').value.trim();const senha=document.getElementById('inp-senha').value;esconderErro();
-    if(!login||!senha){mostrarErro('Preencha login e senha.');return}setLoading(true);
-    try{const res=await fetch(`${SB_URL}/rest/v1/users?login=eq.${encodeURIComponent(login)}&senha=eq.${encodeURIComponent(senha)}&select=id,login,role,nome,escola_id,escolas_ids,tipo_secretaria,aluno_id,turma_id`,{headers:{'apikey':SB_KEY,'Authorization':`Bearer ${SB_KEY}`}});const data=await res.json();if(Array.isArray(data)&&data.length>0){sessionStorage.setItem('ded_user',JSON.stringify(data[0]));window.location.href=DASH;}else mostrarErro('Login ou senha incorretos.');}catch{mostrarErro('Erro de conexão. Tente novamente.')}finally{setLoading(false)}
+    esconderErro();const senha=document.getElementById('inp-senha').value;
+    if(!senha){mostrarErro('Digite sua senha.');return}
+    setLoading('btn-login','spinner','btn-txt',true,'Entrar');
+    try{entrarComSessao(await chamar({acao:'entrar',tipo:tipoAtual,login:loginAtual,senha}));}
+    catch(e){mostrarErro(e.message)}finally{setLoading('btn-login','spinner','btn-txt',false,'Entrar')}
   }
-  document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('overlay').classList.contains('active'))fazerLogin()});
-  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  async function primeiroAcesso(){
+    esconderErro();
+    const filhoLogin=digitos(document.getElementById('inp-filho-login').value);
+    const filhoNome=document.getElementById('inp-filho-nome').value.trim();
+    const filhoNasc=digitos(document.getElementById('inp-filho-nasc').value);
+    const nova=document.getElementById('inp-nova-senha').value;
+    const confirma=document.getElementById('inp-confirma-senha').value;
+    if(!filhoLogin||!filhoNome||filhoNasc.length!==8){mostrarErro('Preencha CPF ou matrícula, nome e data de nascimento do filho.');return}
+    if(nova!==confirma){mostrarErro('As senhas não conferem.');return}
+    setLoading('btn-primeiro','spinner2','btn-primeiro-txt',true,'Criar senha e entrar');
+    try{entrarComSessao(await chamar({acao:'primeiro_acesso',tipo:'responsavel',login:loginAtual,filho_login:filhoLogin,filho_nome:filhoNome,filho_nascimento:filhoNasc,nova_senha:nova}));}
+    catch(e){mostrarErro(e.message)}finally{setLoading('btn-primeiro','spinner2','btn-primeiro-txt',false,'Criar senha e entrar')}
+  }
+  async function vincularFilho(){
+    esconderErro();
+    const filhoLogin=digitos(document.getElementById('inp-vinc-login').value);
+    const filhoNome=document.getElementById('inp-vinc-nome').value.trim();
+    const filhoNasc=digitos(document.getElementById('inp-vinc-nasc').value);
+    const senha=document.getElementById('inp-vinc-senha').value;
+    if(!filhoLogin||!filhoNome||filhoNasc.length!==8||!senha){mostrarErro('Preencha os dados do filho e sua senha.');return}
+    setLoading('btn-vincular','spinner3','btn-vincular-txt',true,'Vincular filho');
+    try{entrarComSessao(await chamar({acao:'vincular_filho',tipo:'responsavel',login:loginAtual,senha,filho_login:filhoLogin,filho_nome:filhoNome,filho_nascimento:filhoNasc}));}
+    catch(e){mostrarErro(e.message)}finally{setLoading('btn-vincular','spinner3','btn-vincular-txt',false,'Vincular filho')}
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Enter'||!document.getElementById('overlay').classList.contains('active'))return;
+    if(document.getElementById('etapa-login').classList.contains('active'))proximo();
+    else if(document.getElementById('etapa-senha').classList.contains('active'))fazerLogin();
+    else if(document.getElementById('etapa-primeiro').classList.contains('active'))primeiroAcesso();
+    else if(document.getElementById('etapa-vincular').classList.contains('active'))vincularFilho();
+  });
+  if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw_sialuno.js').catch(()=>{}));
 </script>
 </body>
 </html>
