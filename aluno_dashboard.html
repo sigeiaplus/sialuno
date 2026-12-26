@@ -656,6 +656,40 @@ body{
 }
 .disc-faltas-table tr:last-child td{border-bottom:none}
 
+/* ===== CADASTRO ESCOLAR (acompanhamento) ===== */
+.cad-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;margin-bottom:14px}
+.cad-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+.cad-aluno{font-size:16px;font-weight:800;color:var(--ink);line-height:1.3}
+.cad-protocolo{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.cad-status{flex:none;padding:5px 11px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.cad-status.pendente{background:#EFF6FF;color:#1D4ED8}
+.cad-status.analise{background:#FFFBEB;color:#B45309}
+.cad-status.aprovado{background:#ECFDF5;color:#047857}
+.cad-status.reprovado{background:#FEF2F2;color:#DC2626}
+.cad-status.presencial,.cad-status.correcao{background:#FFF7ED;color:#C2410C}
+.cad-meta{font-size:13px;color:var(--ink2);line-height:1.65}
+.cad-meta i{color:var(--primary);width:16px}
+.cad-bar-bg{height:8px;background:var(--bg);border-radius:10px;overflow:hidden;margin:14px 0 6px}
+.cad-bar-fill{height:100%;background:linear-gradient(90deg,#2563EB,#38BDF8);border-radius:10px;transition:width .5s ease}
+.cad-bar-fill.aprovado{background:linear-gradient(90deg,#059669,#34D399)}
+.cad-bar-fill.reprovado{background:linear-gradient(90deg,#DC2626,#F87171)}
+.cad-bar-fill.presencial,.cad-bar-fill.correcao{background:linear-gradient(90deg,#EA580C,#FB923C)}
+.cad-etapas{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--muted)}
+.cad-etapas span.on{color:var(--primary)}
+.cad-motivo{margin-top:14px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:11px 13px;font-size:13px;color:#92400E;line-height:1.55}
+.cad-timeline{margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
+.cad-timeline h3{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.cad-evento{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.cad-evento:last-child{padding-bottom:0}
+.cad-evento::before{content:'';position:absolute;left:5px;top:14px;bottom:0;width:2px;background:var(--border)}
+.cad-evento:last-child::before{display:none}
+.cad-ponto{flex:none;width:12px;height:12px;border-radius:50%;background:var(--primary);border:2px solid #fff;box-shadow:0 0 0 2px #BFDBFE;margin-top:2px;z-index:1}
+.cad-evento b{display:block;font-size:13px;color:var(--ink)}
+.cad-evento small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.cad-evento p{font-size:12.5px;color:var(--ink2);line-height:1.5;margin-top:3px}
+.cad-atualizar{width:100%;padding:12px;border:1.5px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;border-radius:var(--radius-sm);font-size:13.5px;font-weight:800;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-bottom:14px}
+.cad-atualizar:disabled{opacity:.55;cursor:not-allowed}
+
 /* ===== DESKTOP ADJUSTMENTS ===== */
 @media(min-width:680px){
   #content{padding:24px 24px 32px}
@@ -818,6 +852,20 @@ body{
     </div>
   </div>
 
+  <!-- ===== CADASTRO ESCOLAR ===== -->
+  <div class="page" id="page-cadastro">
+    <div class="page-header">
+      <h2><i class="fas fa-file-signature" style="color:var(--primary);margin-right:8px"></i>Cadastro Escolar</h2>
+      <p>Acompanhe o andamento da sua solicitação</p>
+    </div>
+    <button class="cad-atualizar" id="btnAtualizarCadastro" onclick="atualizarCadastro(true)" type="button">
+      <i class="fas fa-rotate"></i> Atualizar andamento
+    </button>
+    <div id="cadastroList">
+      <div class="skel-card skeleton"></div>
+    </div>
+  </div>
+
   <!-- ===== PERFIL ===== -->
   <div class="page" id="page-perfil">
     <div class="perfil-hero">
@@ -933,6 +981,9 @@ body{
   <button class="bnav-item" id="bnav-turma" onclick="showPage('turma')">
     <i class="fas fa-users"></i> Turma
   </button>
+  <button class="bnav-item" id="bnav-cadastro" onclick="showPage('cadastro')" style="display:none">
+    <i class="fas fa-file-signature"></i> Cadastro
+  </button>
 </nav>
 
 <!-- MODAL COMUNICADO -->
@@ -1044,9 +1095,11 @@ async function init() {
       window.location.replace('index.html'); return;
     }
 
+    configurarCadastro();
     await loadAluno();           // 1º: carrega currentAluno (turma_id vem daqui)
     await loadTurma();            // 2º: carrega currentTurma e currentEscola
-    await Promise.all([loadComunicados(), loadFrequencia(), loadNotas(), loadTurmaAlunos()]);
+    // Atualiza o andamento do Cadastro Escolar a cada entrada no painel.
+    await Promise.all([loadComunicados(), loadFrequencia(), loadNotas(), loadTurmaAlunos(), atualizarCadastro(false)]);
     preencherPerfil();
 
     document.getElementById('loadingOverlay').style.display = 'none';
@@ -1059,6 +1112,133 @@ async function init() {
         <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:20px">${err.message||err}</div>
         <button onclick="sessionStorage.clear();location.replace('index.html')" style="padding:10px 22px;background:#2563EB;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700">Voltar à página inicial</button>
       </div>`;
+  }
+}
+
+// ===== CADASTRO ESCOLAR (acompanhamento do responsável) =====
+function solicitacoesCadastro() {
+  return Array.isArray(currentUser?.solicitacoes_cadastro) ? currentUser.solicitacoes_cadastro : [];
+}
+function configurarCadastro() {
+  const temCadastro = currentUser.role === 'representante' &&
+    (solicitacoesCadastro().length > 0 || !!currentUser.acompanhamento_token);
+  const nav = document.getElementById('bnav-cadastro');
+  if (nav) nav.style.display = temCadastro && solicitacoesCadastro().length ? 'flex' : 'none';
+  if (!currentUser.aluno_id) {
+    // Responsável só do Cadastro Escolar, ainda sem aluno vinculado.
+    const nome = currentUser.nome || 'Responsável';
+    document.getElementById('headerAvatar').textContent =
+      nome.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase() || '?';
+    document.getElementById('headerNome').textContent = nome;
+    document.getElementById('headerSimade').textContent = currentUser.email || 'Responsável';
+    document.getElementById('headerTurma').textContent = 'Acompanhamento do Cadastro Escolar';
+    ['comunicados','frequencia','notas','turma'].forEach(id => {
+      const b = document.getElementById('bnav-' + id);
+      if (b) b.style.display = 'none';
+    });
+    if (nav) nav.style.display = 'flex';
+    showPage('cadastro');
+  } else if (sessionStorage.getItem('sialuno_abrir_cadastro') === '1' && solicitacoesCadastro().length) {
+    showPage('cadastro');
+  }
+  sessionStorage.removeItem('sialuno_abrir_cadastro');
+  renderCadastro();
+}
+function classeStatusCadastro(status) {
+  const t = String(status || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if (t.includes('aprovado')) return 'aprovado';
+  if (t.includes('reprovado')) return 'reprovado';
+  if (t.includes('presencial')) return 'presencial';
+  if (t.includes('correcao')) return 'correcao';
+  if (t.includes('analise') && !t.includes('pendente')) return 'analise';
+  return 'pendente';
+}
+function dataHoraCadastro(v) {
+  if (!v) return '—';
+  const d = new Date(v);
+  if (isNaN(d)) return String(v);
+  return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}) +
+    ' às ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function renderCadastro() {
+  const el = document.getElementById('cadastroList');
+  if (!el) return;
+  const lista = solicitacoesCadastro();
+  const nav = document.getElementById('bnav-cadastro');
+  if (nav && lista.length) nav.style.display = 'flex';
+  if (!lista.length) {
+    el.innerHTML = '<div class="empty-state"><i class="fas fa-file-signature"></i><p>Nenhuma solicitação encontrada</p><span>Se você fez o Cadastro Escolar, entre com o mesmo e-mail e a mesma senha usados lá.</span></div>';
+    return;
+  }
+  el.innerHTML = lista.map(sol => {
+    const cls = classeStatusCadastro(sol.status);
+    const progresso = Number(sol.progresso) ||
+      (cls === 'aprovado' || cls === 'reprovado' ? 100 :
+       cls === 'presencial' || cls === 'correcao' ? 75 :
+       cls === 'analise' ? 50 : 25);
+    const historico = Array.isArray(sol.historico) ? sol.historico : [];
+    const eventos = historico.length ? historico : [
+      {data: sol.criado_em, titulo: 'Solicitação recebida', descricao: null},
+      ...(sol.atualizado_em && sol.atualizado_em !== sol.criado_em
+        ? [{data: sol.atualizado_em, titulo: sol.status, descricao: sol.motivo || null}] : []),
+    ];
+    return `<div class="cad-card">
+      <div class="cad-top">
+        <div>
+          <div class="cad-protocolo">Protocolo ${escHtml(sol.protocolo || '—')}</div>
+          <div class="cad-aluno">${escHtml(sol.aluno || 'Aluno')}</div>
+        </div>
+        <span class="cad-status ${cls}">${escHtml(sol.status || 'Pendente de análise')}</span>
+      </div>
+      <div class="cad-meta">
+        ${sol.escola ? `<div><i class="fas fa-school"></i> ${escHtml(sol.escola)}</div>` : ''}
+        <div><i class="fas fa-graduation-cap"></i> ${escHtml([sol.etapa, sol.turno].filter(Boolean).join(' · ') || 'Etapa não informada')}${sol.ano_letivo ? ' · Ano letivo ' + escHtml(String(sol.ano_letivo)) : ''}</div>
+        <div><i class="fas fa-calendar"></i> Enviada em ${escHtml(dataHoraCadastro(sol.criado_em))}</div>
+        ${sol.atualizado_em ? `<div><i class="fas fa-clock"></i> Última atualização em ${escHtml(dataHoraCadastro(sol.atualizado_em))}</div>` : ''}
+      </div>
+      <div class="cad-bar-bg"><div class="cad-bar-fill ${cls}" style="width:${progresso}%"></div></div>
+      <div class="cad-etapas">
+        <span class="${progresso>=25?'on':''}">Recebida</span>
+        <span class="${progresso>=50?'on':''}">Em análise</span>
+        <span class="${progresso>=100?'on':''}">Resultado</span>
+      </div>
+      ${sol.motivo ? `<div class="cad-motivo"><strong>Observação da escola:</strong> ${escHtml(sol.motivo)}</div>` : ''}
+      <div class="cad-timeline"><h3>Histórico</h3>
+        ${eventos.map(ev => `<div class="cad-evento"><span class="cad-ponto"></span><div>
+          <b>${escHtml(ev.titulo || 'Atualização')}</b>
+          <small>${escHtml(dataHoraCadastro(ev.data))}</small>
+          ${ev.descricao ? `<p>${escHtml(ev.descricao)}</p>` : ''}
+        </div></div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+async function atualizarCadastro(manual) {
+  if (currentUser.role !== 'representante' || !currentUser.acompanhamento_token) {
+    renderCadastro();
+    return;
+  }
+  const btn = document.getElementById('btnAtualizarCadastro');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Atualizando...'; }
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/sialuno-login`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`},
+      body: JSON.stringify({acao:'acompanhar_cadastro', tipo:'responsavel',
+        responsavel_id: currentUser.id, token: currentUser.acompanhamento_token}),
+    });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok) throw new Error(data.erro || 'falha ao atualizar');
+    currentUser.solicitacoes_cadastro = data.solicitacoes_cadastro || [];
+    if (data.acompanhamento_token) currentUser.acompanhamento_token = data.acompanhamento_token;
+    sessionStorage.setItem('ded_user', JSON.stringify(currentUser));
+    renderCadastro();
+    if (manual) showToast('Andamento atualizado.');
+  } catch (e) {
+    renderCadastro();
+    if (manual) showToast('Não foi possível atualizar agora. Mostrando o último andamento conhecido.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-rotate"></i> Atualizar andamento'; }
   }
 }
 
@@ -2145,7 +2325,7 @@ function preencherPerfil() {
   const initials = nome.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase();
   document.getElementById('perfilAvatar').textContent = initials;
   document.getElementById('perfilNome').textContent = nome;
-  document.getElementById('perfilLogin').textContent = 'Login: ' + (currentUser.login||'—');
+  document.getElementById('perfilLogin').textContent = 'Login: ' + (currentUser.login||currentUser.email||'—');
   document.getElementById('infoEscola').textContent = currentEscola?.nome||'—';
   document.getElementById('infoTurma').textContent = currentTurma?.nome||currentTurma?.turma||'—';
   document.getElementById('infoTurno').textContent = currentTurma?.turno||'';

@@ -196,7 +196,7 @@
     <h1>Sua vida escolar,<br/><span>em um só lugar.</span></h1>
     <p>O SIALUNO reúne notas, frequência, horários e avisos da escola para alunos e responsáveis acompanharem o ano letivo com segurança.</p>
     <div class="hero-actions"><button class="btn-hero" onclick="abrirLogin()">ACESSAR O SISTEMA →</button><a class="btn-ghost" href="#como-acessar">Como acessar</a></div>
-    <p class="hero-note"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Aluno entra com CPF ou matrícula. Responsável entra com o CPF próprio.</p>
+    <p class="hero-note"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Aluno entra com CPF ou matrícula. Responsável entra com CPF ou com o e-mail do Cadastro Escolar.</p>
   </div>
   <aside class="hero-panel reveal"><div class="panel-head"><h2>O que você acompanha</h2><span>Ano letivo</span></div><ul>
     <li><span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/></svg></span><div><strong>Notas e médias</strong><small>resultados oficiais por disciplina</small></div></li>
@@ -215,10 +215,10 @@
   <div class="feat-card reveal"><div class="feat-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="feat-title">Acesso protegido</div><div class="feat-desc">Login em duas etapas, com bloqueio após 3 tentativas incorretas.</div></div>
 </div>
 <section class="como" id="como-acessar"><div class="como-box reveal"><h2>Como acessar</h2>
-  <p>Aluno e responsável têm entradas próprias, na mesma tela. No primeiro acesso, o responsável confirma os dados de um filho e cria a senha dele.</p>
-  <div class="passo"><b>1</b><strong>Escolha quem você é</strong>Na tela de acesso, selecione a aba Aluno ou Responsável.</div>
-  <div class="passo"><b>2</b><strong>Informe o login</strong>Aluno: CPF ou código de matrícula. Responsável: CPF próprio.</div>
-  <div class="passo"><b>3</b><strong>Digite a senha</strong>Aluno: data de nascimento sem barras. Responsável: senha criada no primeiro acesso.</div>
+  <p>Aluno e responsável têm entradas próprias, na mesma tela. Fez o Cadastro Escolar? Você é redirecionado para o SIALUNO para acompanhar a solicitação: entre na aba Responsável com o mesmo e-mail e a mesma senha criados no Cadastro Escolar.</p>
+  <div class="passo"><b>1</b><strong>Escolha quem você é</strong>Na tela de acesso, selecione a aba Aluno ou Responsável. Quem fez o Cadastro Escolar usa a aba Responsável.</div>
+  <div class="passo"><b>2</b><strong>Informe o login</strong>Aluno: CPF ou código de matrícula. Responsável: CPF próprio ou o e-mail usado no Cadastro Escolar.</div>
+  <div class="passo"><b>3</b><strong>Digite a senha</strong>Aluno: data de nascimento sem barras. Responsável: a senha do Cadastro Escolar ou a criada no primeiro acesso. Use o olho para mostrar a senha.</div>
 </div></section>
 <section class="cta"><div class="cta-inner reveal"><div><h2>Pronto para acompanhar o ano letivo?</h2><p>Entre com seu CPF ou código de matrícula e veja notas, frequência, horários e avisos.</p></div><button class="btn-hero" onclick="abrirLogin()">ACESSAR O SISTEMA →</button></div></section>
 <footer>
@@ -239,8 +239,9 @@
     </div>
     <!-- Etapa 1: login -->
     <div class="etapa active" id="etapa-login">
+      <div class="hint" id="hint-cadastro" style="display:none;margin-bottom:14px;background:#EFF6FF;border:1.5px solid #BFDBFE;border-radius:9px;padding:10px 12px;color:#1E3A8A"><strong>Fez o Cadastro Escolar?</strong> O acompanhamento é aqui no SIALUNO. Entre com o <strong>mesmo e-mail</strong> e a <strong>mesma senha</strong> criados no Cadastro Escolar para ver o andamento da solicitação. Se preferir, também pode entrar com seu CPF.</div>
       <div class="form-group"><label class="form-label" id="label-login">CPF ou código de matrícula</label>
-      <input class="form-input" id="inp-login" type="text" inputmode="numeric" placeholder="Digite seu CPF ou matrícula" autocomplete="off" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore oninput="mascaraLogin(this)"/></div>
+      <input class="form-input" id="inp-login" type="text" inputmode="numeric" placeholder="Digite seu CPF ou matrícula" autocomplete="username" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore oninput="mascaraLogin(this)"/></div>
       <button class="btn-login" id="btn-proximo" onclick="proximo()"><span class="spinner" id="spinner1"></span><span id="btn-proximo-txt">Próximo</span></button>
     </div>
     <!-- Etapa 2: senha -->
@@ -261,7 +262,7 @@
       <div class="form-group"><label class="form-label">Data de nascimento do filho</label>
       <input class="form-input" id="inp-filho-nasc" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraData(this)"/></div>
       <div class="form-group"><label class="form-label">Crie sua senha</label>
-      <input class="form-input" id="inp-nova-senha" type="password" placeholder="Mínimo 8 caracteres, letra e número" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore/></div>
+      <div class="input-wrap"><input class="form-input" id="inp-nova-senha" type="password" placeholder="Mínimo 8 caracteres, letra e número" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore style="padding-right:40px"/><button class="eye-btn" onclick="toggleSenhaCampo('inp-nova-senha',this)" type="button" aria-label="Mostrar senha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <div class="form-group"><label class="form-label">Confirme a senha</label>
       <input class="form-input" id="inp-confirma-senha" type="password" placeholder="Repita a senha" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore/></div>
       <button class="btn-login" id="btn-primeiro" onclick="primeiroAcesso()"><span class="spinner" id="spinner2"></span><span id="btn-primeiro-txt">Criar senha e entrar</span></button>
@@ -295,18 +296,23 @@
   function fecharLogin(){document.getElementById('overlay').classList.remove('active')}
   document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))fecharLogin()});
   function toggleSenha(){const i=document.getElementById('inp-senha'),ic=document.getElementById('eye-ic');if(i.type==='password'){i.type='text';ic.innerHTML='<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';}else{i.type='password';ic.innerHTML='<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';}}
+  function toggleSenhaCampo(id,btn){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';btn.setAttribute('aria-label',i.type==='password'?'Mostrar senha':'Ocultar senha');i.focus()}
   function mostrarErro(m){const e=document.getElementById('error-msg');e.textContent=m;e.style.display='block'}
   function esconderErro(){document.getElementById('error-msg').style.display='none'}
   function digitos(v){return String(v||'').replace(/\D/g,'')}
   function mascaraCpf(d){return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
-  function mascaraLogin(i){const d=digitos(i.value).slice(0,11);i.value=d.length>8?mascaraCpf(d):d}
+  function mascaraLogin(i){if(i.value.includes('@')||/[A-Za-z]/.test(i.value))return;const d=digitos(i.value).slice(0,11);i.value=d.length>8?mascaraCpf(d):d}
   function mascaraData(i){const d=digitos(i.value).slice(0,8);i.value=d.replace(/(\d{2})(\d)/,'$1/$2').replace(/(\d{2})(\d)/,'$1/$2')}
   function mostrarEtapa(id){document.querySelectorAll('.etapa').forEach(e=>e.classList.toggle('active',e.id===id));esconderErro()}
   function voltarEtapa(id){mostrarEtapa(id);setTimeout(()=>document.getElementById('inp-login').focus(),100)}
   function trocarTipo(t){tipoAtual=t;document.getElementById('tab-aluno').classList.toggle('active',t==='aluno');document.getElementById('tab-responsavel').classList.toggle('active',t==='responsavel');
-    document.getElementById('label-login').textContent=t==='aluno'?'CPF ou código de matrícula':'Seu CPF de responsável';
-    document.getElementById('inp-login').placeholder=t==='aluno'?'Digite seu CPF ou matrícula':'Digite seu CPF';
-    document.getElementById('lcard-sub').textContent=t==='aluno'?'Acesse com seu CPF ou código de matrícula':'Acesse com seu CPF de responsável';
+    document.getElementById('label-login').textContent=t==='aluno'?'CPF ou código de matrícula':'Seu CPF ou e-mail de responsável';
+    const inp=document.getElementById('inp-login');
+    inp.placeholder=t==='aluno'?'Digite seu CPF ou matrícula':'Digite seu CPF ou e-mail';
+    inp.inputMode=t==='aluno'?'numeric':'text';
+    inp.autocomplete=t==='aluno'?'off':'username';
+    document.getElementById('hint-cadastro').style.display=t==='responsavel'?'block':'none';
+    document.getElementById('lcard-sub').textContent=t==='aluno'?'Acesse com seu CPF ou código de matrícula':'Acesse com seu CPF ou com o e-mail do Cadastro Escolar';
     mostrarEtapa('etapa-login');}
   function setLoading(btn,spin,txt,on,label){document.getElementById(btn).disabled=on;document.getElementById(spin).style.display=on?'block':'none';document.getElementById(txt).textContent=on?'Verificando...':label}
   async function chamar(body){
@@ -317,19 +323,23 @@
     return data;
   }
   async function proximo(){
-    esconderErro();loginAtual=digitos(document.getElementById('inp-login').value);
-    if(!loginAtual){mostrarErro('Digite seu login.');return}
+    esconderErro();
+    const bruto=document.getElementById('inp-login').value.trim();
+    loginAtual=(tipoAtual==='responsavel'&&bruto.includes('@'))?bruto.toLowerCase():digitos(bruto);
+    if(!loginAtual){mostrarErro(tipoAtual==='responsavel'?'Digite seu CPF ou e-mail.':'Digite seu login.');return}
     setLoading('btn-proximo','spinner1','btn-proximo-txt',true,'Próximo');
     try{
       const r=await chamar({acao:'identificar',tipo:tipoAtual,login:loginAtual});
       if(r.etapa==='primeiro_acesso'){document.getElementById('lcard-title').textContent='Primeiro acesso';mostrarEtapa('etapa-primeiro');setTimeout(()=>document.getElementById('inp-filho-login').focus(),100);}
-      else{document.getElementById('resumo-login').textContent=loginAtual.length===11?mascaraCpf(loginAtual):loginAtual;
-        document.getElementById('hint-senha').textContent=tipoAtual==='aluno'?'Sua senha é sua data de nascimento, sem barras. Exemplo: 01012010.':'';
+      else{document.getElementById('resumo-login').textContent=loginAtual.includes('@')?loginAtual:(loginAtual.length===11?mascaraCpf(loginAtual):loginAtual);
+        document.getElementById('hint-senha').textContent=tipoAtual==='aluno'?'Sua senha é sua data de nascimento, sem barras. Exemplo: 01012010.':(loginAtual.includes('@')?'Digite a mesma senha criada no Cadastro Escolar. Toque no olho para mostrar a senha.':'Digite sua senha de responsável. Toque no olho para mostrar a senha.');
         mostrarEtapa('etapa-senha');setTimeout(()=>document.getElementById('inp-senha').focus(),100);}
     }catch(e){mostrarErro(e.message)}finally{setLoading('btn-proximo','spinner1','btn-proximo-txt',false,'Próximo')}
   }
   function entrarComSessao(r){
     sessaoAtual=r.usuario;
+    sessaoAtual.solicitacoes_cadastro=r.solicitacoes_cadastro||r.usuario.solicitacoes_cadastro||[];
+    sessaoAtual.acompanhamento_token=r.acompanhamento_token||r.usuario.acompanhamento_token||null;
     const alunos=r.alunos||r.usuario.alunos||[];
     if(alunos.length>1){
       document.getElementById('lcard-title').textContent='Olá, responsável';
@@ -339,8 +349,21 @@
       alunos.forEach(a=>{const b=document.createElement('button');b.className='aluno-opcao';b.type='button';
         b.innerHTML='<b></b><span></span>';b.querySelector('b').textContent=a.nome;b.querySelector('span').textContent=a.turma||'';
         b.onclick=()=>selecionarAluno(a);lista.appendChild(b);});
+      if(sessaoAtual.solicitacoes_cadastro.length){
+        const bc=document.createElement('button');bc.className='aluno-opcao';bc.type='button';
+        bc.innerHTML='<b></b><span></span>';
+        bc.querySelector('b').textContent='Acompanhar Cadastro Escolar';
+        bc.querySelector('span').textContent=sessaoAtual.solicitacoes_cadastro.length===1?'1 solicitação':sessaoAtual.solicitacoes_cadastro.length+' solicitações';
+        bc.onclick=()=>{sessionStorage.setItem('sialuno_abrir_cadastro','1');selecionarAluno(alunos[0]);};
+        lista.appendChild(bc);
+      }
       mostrarEtapa('etapa-alunos');
-    }else selecionarAluno(alunos[0]);
+    }else if(alunos.length===1) selecionarAluno(alunos[0]);
+    else if(sessaoAtual.solicitacoes_cadastro.length){
+      // Responsável só do Cadastro Escolar: entra direto no acompanhamento.
+      sessionStorage.setItem('sialuno_abrir_cadastro','1');
+      selecionarAluno(null);
+    }else mostrarErro('Nenhum aluno vinculado e nenhuma solicitação de Cadastro Escolar encontrada para este acesso.');
   }
   function selecionarAluno(a){
     if(a){sessaoAtual.aluno_id=a.aluno_id;sessaoAtual.turma_id=a.turma_id;sessaoAtual.escola_id=a.escola_id;}
@@ -385,6 +408,10 @@
     else if(document.getElementById('etapa-primeiro').classList.contains('active'))primeiroAcesso();
     else if(document.getElementById('etapa-vincular').classList.contains('active'))vincularFilho();
   });
+  (function(){const q=new URLSearchParams(location.search);
+    if(q.has('cadastro')||q.has('acompanhar')||q.get('origem')==='cadastro-escolar'){
+      abrirLogin();trocarTipo('responsavel');
+    }})();
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw_sialuno.js').catch(()=>{}));
 </script>
 </body>
