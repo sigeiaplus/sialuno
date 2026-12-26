@@ -336,11 +336,14 @@
         mostrarEtapa('etapa-senha');setTimeout(()=>document.getElementById('inp-senha').focus(),100);}
     }catch(e){mostrarErro(e.message)}finally{setLoading('btn-proximo','spinner1','btn-proximo-txt',false,'Próximo')}
   }
+
+  function compararTextoAlfabetico(a,b){return String(a??'').trim().localeCompare(String(b??'').trim(),'pt-BR',{sensitivity:'base',numeric:true});}
+  function ordenarAlunosAlfabetico(lista){return (lista||[]).sort((a,b)=>compararTextoAlfabetico(a?.nome_completo??a?.nomeCompleto??a?.aluno??a?.nome,b?.nome_completo??b?.nomeCompleto??b?.aluno??b?.nome)||compararTextoAlfabetico(a?.aluno_id??a?.id,b?.aluno_id??b?.id));}
   function entrarComSessao(r){
     sessaoAtual=r.usuario;
-    sessaoAtual.solicitacoes_cadastro=r.solicitacoes_cadastro||r.usuario.solicitacoes_cadastro||[];
+    sessaoAtual.solicitacoes_cadastro=ordenarAlunosAlfabetico(r.solicitacoes_cadastro||r.usuario.solicitacoes_cadastro||[]);
     sessaoAtual.acompanhamento_token=r.acompanhamento_token||r.usuario.acompanhamento_token||null;
-    const alunos=r.alunos||r.usuario.alunos||[];
+    const alunos=ordenarAlunosAlfabetico(r.alunos||r.usuario.alunos||[]);
     if(alunos.length>1){
       document.getElementById('lcard-title').textContent='Olá, responsável';
       document.getElementById('lcard-sub').textContent='Selecione o aluno';

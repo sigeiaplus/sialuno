@@ -1115,9 +1115,13 @@ async function init() {
   }
 }
 
+
+  function compararTextoAlfabetico(a,b){return String(a??'').trim().localeCompare(String(b??'').trim(),'pt-BR',{sensitivity:'base',numeric:true});}
+  function ordenarAlunosAlfabetico(lista){return (lista||[]).sort((a,b)=>compararTextoAlfabetico(a?.nome_completo??a?.nomeCompleto??a?.aluno??a?.nome,b?.nome_completo??b?.nomeCompleto??b?.aluno??b?.nome)||compararTextoAlfabetico(a?.aluno_id??a?.id,b?.aluno_id??b?.id));}
+
 // ===== CADASTRO ESCOLAR (acompanhamento do responsável) =====
 function solicitacoesCadastro() {
-  return Array.isArray(currentUser?.solicitacoes_cadastro) ? currentUser.solicitacoes_cadastro : [];
+  return Array.isArray(currentUser?.solicitacoes_cadastro) ? ordenarAlunosAlfabetico([...currentUser.solicitacoes_cadastro]) : [];
 }
 function configurarCadastro() {
   const temCadastro = currentUser.role === 'representante' &&
@@ -2290,7 +2294,7 @@ async function loadTurmaAlunos() {
     api(`representante_cargos?turma_id=eq.${currentTurma.id}&ativo=eq.true&select=aluno_id,aluno_nome`)
   ]);
 
-  currentAlunos = alunos||[];
+  currentAlunos = ordenarAlunosAlfabetico(alunos||[]);
   const repIds = new Set((cargos||[]).map(c=>c.aluno_id));
 
   document.getElementById('statAlunos').textContent = currentAlunos.length;
