@@ -1,12 +1,14 @@
 // SIALUNO Service Worker — v1.0
-const CACHE_NAME = 'sialuno-v2';
+const CACHE_NAME = 'sialuno-v3';
 
 const PRECACHE = [
   './aluno_dashboard.html',
   './manifest.json',
-  './favicon.png?v=azul-verde-20261229',
-  './icon-192.png?v=azul-verde-20261229',
-  './icon-512.png?v=azul-verde-20261229',
+  './manifest_sialuno.json',
+  './sialuno_logo.png?v=logo-criancas-20261229',
+  './favicon.png?v=logo-criancas-20261229',
+  './icon-192.png?v=logo-criancas-20261229',
+  './icon-512.png?v=logo-criancas-20261229',
 ];
 
 self.addEventListener('install', event => {
