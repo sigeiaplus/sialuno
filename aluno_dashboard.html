@@ -1,14 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-ZVSKPD01N1"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-ZVSKPD01N1');
-</script>
+<!-- Sem medição na área logada do estudante/responsável: ver /legal.js -->
 
 <meta name="robots" content="noindex, nofollow">
 <link rel="icon" href="/favicon.ico?v=logo-criancas-20261229" sizes="48x48">
@@ -37,13 +30,13 @@
   --primary:#2563EB;
   --primary-dark:#1D4ED8;
   --primary-light:#EFF6FF;
-  --accent:#F59E0B;
-  --success:#10B981;
-  --danger:#EF4444;
-  --warning:#F59E0B;
+  --accent:#B45309;
+  --success:#047857;
+  --danger:#B91C1C;
+  --warning:#B45309;
   --ink:#0F172A;
   --ink2:#334155;
-  --muted:#94A3B8;
+  --muted:#52627D;
   --border:#E2E8F0;
   --bnav-h:68px;
   --header-h:64px;
@@ -75,7 +68,7 @@ body{
 .load-bar{width:160px;height:3px;background:rgba(255,255,255,0.15);border-radius:10px;overflow:hidden}
 .load-bar-inner{height:100%;width:0%;background:linear-gradient(90deg,#3B82F6,#60A5FA);border-radius:10px;animation:loadbar 1.8s ease-out forwards}
 @keyframes loadbar{to{width:100%}}
-.load-text{font-size:13px;color:rgba(255,255,255,0.5);font-weight:500}
+.load-text{font-size:13px;color:rgba(255,255,255,0.85);font-weight:500}
 
 /* ===== HEADER ===== */
 #header{
@@ -95,7 +88,7 @@ body{
 .header-avatar:hover{background:rgba(255,255,255,0.3)}
 .header-info{flex:1;overflow:hidden}
 .header-nome{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.header-turma{font-size:11px;color:rgba(255,255,255,0.65);font-weight:500}
+.header-turma{font-size:11px;color:rgba(255,255,255,0.88);font-weight:500}
 .header-notif{
   width:36px;height:36px;border-radius:9px;border:1.5px solid rgba(255,255,255,0.25);
   background:rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;
@@ -219,7 +212,7 @@ body{
 }
 .com-tag.escola{background:#EFF6FF;color:var(--primary)}
 .com-tag.turma{background:#ECFDF5;color:var(--success)}
-.com-tag.individual{background:#FFFBEB;color:#D97706}
+.com-tag.individual{background:#FFFBEB;color:#92400E}
 
 .empty-state{
   text-align:center;padding:52px 24px;color:var(--muted);
@@ -237,8 +230,8 @@ body{
   padding:16px 12px;text-align:center;
 }
 .freq-resumo-val{font-size:26px;font-weight:800;line-height:1;margin-bottom:5px}
-.freq-resumo-val.green{color:#10B981}
-.freq-resumo-val.red{color:#EF4444}
+.freq-resumo-val.green{color:#047857}
+.freq-resumo-val.red{color:#B91C1C}
 .freq-resumo-val.blue{color:var(--primary)}
 .freq-resumo-lbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em}
 
@@ -298,7 +291,7 @@ body{
 
 /* Dia de hoje — borda destacada */
 .cal-day.pendente{background:#FEF3C7;color:#92400E;border:1px solid #FCD34D}
-.cal-day.prevista{border:1px dashed #94A3B8;color:var(--muted)}
+.cal-day.prevista{border:1px dashed #52627D;color:var(--muted)}
 .cal-day.hoje{
   box-shadow:0 0 0 2px var(--primary);
 }
@@ -618,7 +611,7 @@ body{
   background:var(--surface);font-size:13px;font-weight:700;color:var(--muted);
   cursor:pointer;transition:all .2s;font-family:'Plus Jakarta Sans',sans-serif;
 }
-.disc-tri-btn.active{background:#2DD4BF;color:#fff;border-color:#2DD4BF;box-shadow:0 4px 12px rgba(45,212,191,0.35)}
+.disc-tri-btn.active{background:#0F766E;color:#fff;border-color:#0F766E;box-shadow:0 4px 12px rgba(45,212,191,0.35)}
 
 .disc-accordion{
   background:var(--surface);border-radius:var(--radius-sm);border:1px solid var(--border);
@@ -710,13 +703,13 @@ body{
 
 <!-- HEADER -->
 <header id="header" style="height:auto;padding:10px 16px 10px;gap:12px">
-  <div class="header-avatar" id="headerAvatar" onclick="showPage('perfil')" style="width:44px;height:44px;font-size:16px;border-radius:50%;flex-shrink:0">?</div>
+  <div class="header-avatar" id="headerAvatar" role="button" tabindex="0" aria-label="Abrir meu perfil" onclick="showPage('perfil')" style="width:44px;height:44px;font-size:16px;border-radius:50%;flex-shrink:0">?</div>
   <div class="header-info" style="flex:1;overflow:hidden">
     <div class="header-nome" id="headerNome" style="font-size:13px;font-weight:800">Carregando...</div>
-    <div style="font-size:10px;color:rgba(255,255,255,0.6);margin-top:1px" id="headerSimade">Cód. aluno: —</div>
+    <div style="font-size:10px;color:rgba(255,255,255,0.88);margin-top:1px" id="headerSimade">Cód. aluno: —</div>
     <div class="header-turma" id="headerTurma" style="font-size:11px;margin-top:1px">—</div>
   </div>
-  <div class="header-notif" id="headerNotif" onclick="showPage('comunicados')">
+  <div class="header-notif" id="headerNotif" role="button" tabindex="0" aria-label="Abrir comunicados" onclick="showPage('comunicados')">
     <i class="fas fa-bell"></i>
     <div class="notif-badge" id="notifBadge" style="display:none">0</div>
   </div>
@@ -762,9 +755,9 @@ body{
     <!-- Calendário -->
     <div class="cal-card">
       <div class="cal-nav">
-        <button class="cal-nav-btn" onclick="calMes(-1)"><i class="fas fa-chevron-left"></i></button>
+        <button class="cal-nav-btn" type="button" aria-label="Mês anterior" onclick="calMes(-1)"><i class="fas fa-chevron-left"></i></button>
         <div class="cal-month" id="calMesLabel">—</div>
-        <button class="cal-nav-btn" onclick="calMes(1)"><i class="fas fa-chevron-right"></i></button>
+        <button class="cal-nav-btn" type="button" aria-label="Próximo mês" onclick="calMes(1)"><i class="fas fa-chevron-right"></i></button>
       </div>
       <div class="cal-grid" id="calGrid">
         <div class="cal-dow">D</div><div class="cal-dow">S</div><div class="cal-dow">T</div>
@@ -803,7 +796,7 @@ body{
     <div style="display:flex;gap:8px;margin-bottom:16px">
       <div style="flex:1;display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border);border-radius:25px;padding:10px 14px">
         <i class="fas fa-search" style="font-size:13px;color:var(--muted)"></i>
-        <input id="notasBusca" type="text" placeholder="Matéria" oninput="renderNotasList()" style="border:none;background:none;font-size:13px;font-weight:500;color:var(--ink);width:100%;outline:none;font-family:'Plus Jakarta Sans',sans-serif">
+        <input id="notasBusca" type="text" aria-label="Buscar disciplina" placeholder="Matéria" oninput="renderNotasList()" style="border:none;background:none;font-size:13px;font-weight:500;color:var(--ink);width:100%;outline:none;font-family:'Plus Jakarta Sans',sans-serif">
       </div>
       <div style="position:relative">
         <button id="notasOrdBtn" onclick="toggleNotasOrdDropdown()" style="display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--border);border-radius:25px;padding:10px 14px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;white-space:nowrap">
@@ -872,7 +865,7 @@ body{
     <div class="perfil-hero">
       <div class="perfil-avatar" id="perfilAvatar">?</div>
       <div class="perfil-nome" id="perfilNome">—</div>
-      <div style="font-size:13px;color:rgba(255,255,255,0.65);margin-top:2px;position:relative;z-index:1" id="perfilLogin">—</div>
+      <div style="font-size:13px;color:rgba(255,255,255,0.88);margin-top:2px;position:relative;z-index:1" id="perfilLogin">—</div>
       <div class="perfil-chips" id="perfilChips"></div>
     </div>
     <div class="section-label">Informações</div>
@@ -896,7 +889,7 @@ body{
       </div>
     </div>
     <div style="margin-top:24px">
-      <button onclick="handleLogout()" style="width:100%;padding:13px;border:1.5px solid #FEE2E2;background:#FFF5F5;color:#EF4444;border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px">
+      <button onclick="handleLogout()" style="width:100%;padding:13px;border:1.5px solid #FEE2E2;background:#FFF5F5;color:#B91C1C;border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px">
         <i class="fas fa-sign-out-alt"></i> Sair do sistema
       </button>
     </div>
@@ -906,7 +899,7 @@ body{
   <div class="page" id="page-disciplina">
     <!-- Cabeçalho com voltar -->
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
-      <button onclick="voltarDisciplina()" style="width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink2);font-size:14px;flex-shrink:0">
+      <button type="button" aria-label="Voltar para a lista de disciplinas" onclick="voltarDisciplina()" style="width:34px;height:34px;border-radius:10px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink2);font-size:14px;flex-shrink:0">
         <i class="fas fa-arrow-left"></i>
       </button>
       <h2 style="font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-0.02em">DISCIPLINAS</h2>
@@ -933,7 +926,7 @@ body{
       <!-- Faltas Anuais -->
       <div class="disc-kpi-card">
         <div class="disc-kpi-header"><i class="fas fa-user-group" style="color:var(--muted)"></i><span>Faltas Anuais</span></div>
-        <div class="disc-kpi-val" id="discFaltasAnuaisVal" style="color:#EF4444">—</div>
+        <div class="disc-kpi-val" id="discFaltasAnuaisVal" style="color:#B91C1C">—</div>
         <div class="disc-kpi-bar-bg"><div class="disc-kpi-bar-fill" id="discFaltasAnuaisBar" style="width:0%;background:#EF4444"></div></div>
         <div class="disc-kpi-pct" id="discFaltasAnuaisPct">0,0%</div>
       </div>
@@ -1109,7 +1102,7 @@ async function init() {
     document.getElementById('loadingOverlay').innerHTML = `
       <div style="text-align:center;padding:32px">
         <div style="font-size:28px;margin-bottom:12px">⚠️</div>
-        <div style="font-size:14px;font-weight:700;color:#F87171;margin-bottom:8px">Erro ao carregar</div>
+        <div style="font-size:14px;font-weight:700;color:#B91C1C;margin-bottom:8px">Erro ao carregar</div>
         <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-bottom:20px">${err.message||err}</div>
         <button onclick="sessionStorage.clear();location.replace('index.html')" style="padding:10px 22px;background:#2563EB;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;font-weight:700">Voltar à página inicial</button>
       </div>`;
@@ -2512,5 +2505,6 @@ function rotuloConfiguracao(c){return c?'Média mínima '+c.mediaMinima:'Configu
 function rotuloAnoHistorico(a){return a.anoLetivo+' — '+rotuloSL(a.situacaoSL);}
 </script>
 <script src="/legal.js" defer></script>
+<script src="/acessibilidade.js" defer></script>
 </body>
 </html>

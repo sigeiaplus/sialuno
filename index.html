@@ -1,14 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-ZVSKPD01N1"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-  gtag('config', 'G-ZVSKPD01N1');
-</script>
+<!-- Medição (Google Analytics) só após o Aceitar no banner e fora da área logada: ver /legal.js -->
 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -33,7 +26,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <style>
     *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-    :root{--accent:#2563EB;--text:#0F172A;--muted:#64748B;--border:#E2E8F0;--bg:#F0F4FF;--card:#fff;}
+    :root{--accent:#2563EB;--text:#0F172A;--muted:#52627D;--border:#E2E8F0;--bg:#F0F4FF;--card:#fff;}
     body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
     nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 32px;height:60px;background:#1D4ED8;box-shadow:0 2px 12px rgba(0,0,0,0.15);}
     .nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none}
@@ -80,7 +73,7 @@
     .btn-login:hover{opacity:0.9}
     .btn-login:active{transform:scale(0.98)}
     .btn-login:disabled{opacity:0.55;cursor:not-allowed}
-    .error-msg{display:none;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px 12px;font-size:13px;color:#EF4444;margin-bottom:12px;text-align:center;}
+    .error-msg{display:none;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:8px;padding:10px 12px;font-size:13px;color:#B91C1C;margin-bottom:12px;text-align:center;}
     .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,0.3);border-top-color:#fff;border-radius:50%;animation:spin 0.7s linear infinite;display:none}
     @keyframes spin{to{transform:rotate(360deg)}}
     .tabs{display:flex;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:4px;margin-bottom:20px}
@@ -104,10 +97,10 @@
     nav{position:sticky;background:#fff;box-shadow:none;border-bottom:1px solid #BFDBFE;height:68px}
     .nav-brand span{color:#1E3A8A}.nav-brand small{display:block;font-size:11px;color:#64748B;font-weight:600}
     .nav-cta{background:#2563EB;color:#fff;padding:11px 22px;border-radius:10px}
-    .hero{min-height:auto;background:linear-gradient(150deg,#1E3A8A,#2563EB 65%,#0EA5E9);text-align:left;align-items:stretch;padding:64px 32px}
+    .hero{min-height:auto;background:linear-gradient(150deg,#1E3A8A,#2563EB 65%,#1D4ED8);text-align:left;align-items:stretch;padding:64px 32px}
     .hero::after{display:none}.hero-inner{max-width:1120px;margin:0 auto;width:100%;display:grid;grid-template-columns:1.2fr .8fr;gap:40px;align-items:center;position:relative;z-index:1}
     .badge{background:#fff;border:none;color:#1D4ED8}.badge-dot{background:#2563EB}
-    .hero h1{font-size:clamp(40px,6vw,68px);letter-spacing:-.02em}.hero h1 span{opacity:1;color:#BAE6FD;font-weight:800}
+    .hero h1{font-size:clamp(40px,6vw,68px);letter-spacing:-.02em}.hero h1 span{opacity:1;color:#DBEAFE;font-weight:800}
     .hero p{color:#DBEAFE;font-size:17px;max-width:540px}
     .btn-hero{box-shadow:0 4px 0 #1E3A8A;border-radius:12px;padding:16px 30px}
     .hero-panel{background:#fff;border-radius:20px;padding:26px;color:#0F172A;animation:popIn .5s ease both}
@@ -166,7 +159,7 @@
     .cta{max-width:1180px;margin:0 auto;padding:8px 32px 64px}
     .cta-inner{background:#2563EB;border-radius:20px;padding:42px;display:flex;justify-content:space-between;align-items:center;gap:28px;flex-wrap:wrap;color:#fff}
     .cta-inner h2{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
-    .cta-inner p{color:#DBEAFE;line-height:1.6;max-width:560px}
+    .cta-inner p{color:#EFF6FF;line-height:1.6;max-width:560px}
     footer{display:block;padding:0}
     .footer-inner{max-width:1180px;margin:0 auto;padding:36px 32px;display:flex;justify-content:space-between;gap:28px;flex-wrap:wrap}
     .footer-inner .fbrand{font-size:20px;font-weight:800;color:#fff}
@@ -180,6 +173,9 @@
     @media(max-width:900px){.features{grid-template-columns:1fr 1fr}.nav-links a{display:none}}
     @media(max-width:800px){.govbar-inner,.block,.como,.cta{padding-left:20px;padding-right:20px}.features{padding:0 20px 8px}.como-box{padding:28px}.cta-inner{padding:30px}.footer-inner,.footer-bottom-inner{padding-left:20px;padding-right:20px}}
     @media(max-width:560px){.features{grid-template-columns:1fr}.btn-hero,.btn-ghost{width:100%;text-align:center}.nav-cta{padding:10px 14px}}
+    .ciencia{display:flex;gap:10px;align-items:flex-start;background:var(--bg);border:1.5px solid var(--border);border-radius:9px;padding:11px 12px;margin:4px 0 10px;font-size:12.5px;line-height:1.55;color:var(--text);cursor:pointer}
+    .ciencia input{width:18px;height:18px;margin-top:1px;flex:none;accent-color:#1D4ED8;cursor:pointer}
+    .ciencia a{color:#1D4ED8;font-weight:700}
   </style>
 <link rel="icon" href="/favicon.ico?v=logo-criancas-20261229" sizes="48x48">
 <link rel="icon" type="image/png" href="/favicon-48.png?v=logo-criancas-20261229" sizes="48x48">
@@ -230,12 +226,12 @@
   <div class="footer-bottom"><div class="footer-bottom-inner"><span>Uso exclusivo da rede de ensino</span><span>Integrado ao SIGEIA</span></div></div>
 <nav aria-label="Sistemas SIGEIA+" style="display:flex;flex-wrap:wrap;gap:16px;justify-content:center;padding:14px 16px;font-size:14px;font-weight:600"><a href="https://sigeiaplus.vercel.app/">SIGEIA+</a><a href="https://sirede.vercel.app/">SIREDE</a><a href="https://sidege.vercel.app/">SIDEGE</a></nav></footer>
 <div class="overlay" id="overlay">
-  <div class="login-card">
-    <button class="close-btn" onclick="fecharLogin()">✕</button>
+  <div class="login-card" role="dialog" aria-modal="true" aria-labelledby="lcard-title">
+    <button class="close-btn" onclick="fecharLogin()" type="button" aria-label="Fechar tela de acesso"><span aria-hidden="true">✕</span></button>
     <div class="lcard-logo"><img src="sialuno_logo.png?v=logo-criancas-20261229" alt="SIALUNO"/><div><div class="lcard-logo-name">SIALUNO</div><div class="lcard-logo-sub">Minha Vida Escolar</div></div></div>
     <div class="lcard-title" id="lcard-title">Bem-vindo</div>
     <div class="lcard-sub" id="lcard-sub">Acesse com seu CPF ou código de matrícula</div>
-    <div id="error-msg" class="error-msg"></div>
+    <div id="error-msg" class="error-msg" role="alert"></div>
     <div class="tabs" id="tabs">
       <button class="tab active" id="tab-aluno" onclick="trocarTipo('aluno')" type="button">Aluno</button>
       <button class="tab" id="tab-responsavel" onclick="trocarTipo('responsavel')" type="button">Responsável</button>
@@ -243,14 +239,14 @@
     <!-- Etapa 1: login -->
     <div class="etapa active" id="etapa-login">
       <div class="hint" id="hint-cadastro" style="display:none;margin-bottom:14px;background:#EFF6FF;border:1.5px solid #BFDBFE;border-radius:9px;padding:10px 12px;color:#1E3A8A"><strong>Fez o Cadastro Escolar?</strong> O acompanhamento é aqui no SIALUNO. Entre com o <strong>mesmo e-mail</strong> e a <strong>mesma senha</strong> criados no Cadastro Escolar para ver o andamento da solicitação. Se preferir, também pode entrar com seu CPF.</div>
-      <div class="form-group"><label class="form-label" id="label-login">CPF ou código de matrícula</label>
+      <div class="form-group"><label class="form-label" id="label-login" for="inp-login">CPF ou código de matrícula</label>
       <input class="form-input" id="inp-login" type="text" inputmode="numeric" placeholder="Digite seu CPF ou matrícula" autocomplete="username" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore oninput="mascaraLogin(this)"/></div>
       <button class="btn-login" id="btn-proximo" onclick="proximo()"><span class="spinner" id="spinner1"></span><span id="btn-proximo-txt">Próximo</span></button>
     </div>
     <!-- Etapa 2: senha -->
     <div class="etapa" id="etapa-senha">
       <div class="login-resumo"><span>👤</span><span id="resumo-login"></span></div>
-      <div class="form-group"><label class="form-label">Senha</label><div class="input-wrap"><input class="form-input" id="inp-senha" type="password" placeholder="••••••••" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore style="padding-right:40px"/><button class="eye-btn" onclick="toggleSenha()" type="button"><svg id="eye-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <div class="form-group"><label class="form-label" for="inp-senha">Senha</label><div class="input-wrap"><input class="form-input" id="inp-senha" type="password" placeholder="••••••••" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore style="padding-right:40px"/><button class="eye-btn" id="btn-olho-senha" onclick="toggleSenha()" type="button" aria-label="Mostrar senha"><svg id="eye-ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
       <div class="hint" id="hint-senha"></div></div>
       <button class="btn-login" id="btn-login" onclick="fazerLogin()"><span class="spinner" id="spinner"></span><span id="btn-txt">Entrar</span></button>
       <button class="btn-voltar" onclick="voltarEtapa('etapa-login')" type="button">← Voltar</button>
@@ -258,16 +254,17 @@
     <!-- Primeiro acesso do responsável -->
     <div class="etapa" id="etapa-primeiro">
       <div class="hint" style="margin-bottom:14px">Primeiro acesso: confirme os dados de um filho e crie sua senha.</div>
-      <div class="form-group"><label class="form-label">CPF ou matrícula do filho</label>
+      <div class="form-group"><label class="form-label" for="inp-filho-login">CPF ou matrícula do filho</label>
       <input class="form-input" id="inp-filho-login" type="text" inputmode="numeric" placeholder="CPF ou código de matrícula" oninput="mascaraLogin(this)"/></div>
-      <div class="form-group"><label class="form-label">Nome completo do filho</label>
+      <div class="form-group"><label class="form-label" for="inp-filho-nome">Nome completo do filho</label>
       <input class="form-input" id="inp-filho-nome" type="text" placeholder="Nome completo do aluno" autocomplete="off"/></div>
-      <div class="form-group"><label class="form-label">Data de nascimento do filho</label>
+      <div class="form-group"><label class="form-label" for="inp-filho-nasc">Data de nascimento do filho</label>
       <input class="form-input" id="inp-filho-nasc" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraData(this)"/></div>
-      <div class="form-group"><label class="form-label">Crie sua senha</label>
+      <div class="form-group"><label class="form-label" for="inp-nova-senha">Crie sua senha</label>
       <div class="input-wrap"><input class="form-input" id="inp-nova-senha" type="password" placeholder="Mínimo 8 caracteres, letra e número" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore style="padding-right:40px"/><button class="eye-btn" onclick="toggleSenhaCampo('inp-nova-senha',this)" type="button" aria-label="Mostrar senha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
-      <div class="form-group"><label class="form-label">Confirme a senha</label>
+      <div class="form-group"><label class="form-label" for="inp-confirma-senha">Confirme a senha</label>
       <input class="form-input" id="inp-confirma-senha" type="password" placeholder="Repita a senha" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore/></div>
+      <label class="ciencia" for="ciencia-primeiro"><input type="checkbox" id="ciencia-primeiro"/><span>Declaro que sou responsável pelo(a) estudante, que os dados informados são verdadeiros e que li e estou ciente dos <a href="/termos.html" target="_blank" rel="noopener">Termos de Serviço e Uso</a> e da <a href="/coleta-de-dados.html" target="_blank" rel="noopener">Declaração de Coleta de Dados</a>, que tratam também dos dados de crianças e adolescentes.</span></label>
       <button class="btn-login" id="btn-primeiro" onclick="primeiroAcesso()"><span class="spinner" id="spinner2"></span><span id="btn-primeiro-txt">Criar senha e entrar</span></button>
       <button class="btn-voltar" onclick="voltarEtapa('etapa-login')" type="button">← Voltar</button>
     </div>
@@ -279,14 +276,15 @@
     </div>
     <!-- Vincular outro filho -->
     <div class="etapa" id="etapa-vincular">
-      <div class="form-group"><label class="form-label">CPF ou matrícula do filho</label>
+      <div class="form-group"><label class="form-label" for="inp-vinc-login">CPF ou matrícula do filho</label>
       <input class="form-input" id="inp-vinc-login" type="text" inputmode="numeric" placeholder="CPF ou código de matrícula" oninput="mascaraLogin(this)"/></div>
-      <div class="form-group"><label class="form-label">Nome completo do filho</label>
+      <div class="form-group"><label class="form-label" for="inp-vinc-nome">Nome completo do filho</label>
       <input class="form-input" id="inp-vinc-nome" type="text" placeholder="Nome completo do aluno" autocomplete="off"/></div>
-      <div class="form-group"><label class="form-label">Data de nascimento do filho</label>
+      <div class="form-group"><label class="form-label" for="inp-vinc-nasc">Data de nascimento do filho</label>
       <input class="form-input" id="inp-vinc-nasc" type="text" inputmode="numeric" placeholder="DD/MM/AAAA" maxlength="10" oninput="mascaraData(this)"/></div>
-      <div class="form-group"><label class="form-label">Sua senha de responsável</label>
+      <div class="form-group"><label class="form-label" for="inp-vinc-senha">Sua senha de responsável</label>
       <input class="form-input" id="inp-vinc-senha" type="password" placeholder="••••••••" autocomplete="new-password" autocapitalize="none" spellcheck="false" data-lpignore="true" data-1p-ignore/></div>
+      <label class="ciencia" for="ciencia-vincular"><input type="checkbox" id="ciencia-vincular"/><span>Declaro que sou responsável pelo(a) estudante, que os dados informados são verdadeiros e que li e estou ciente dos <a href="/termos.html" target="_blank" rel="noopener">Termos de Serviço e Uso</a> e da <a href="/coleta-de-dados.html" target="_blank" rel="noopener">Declaração de Coleta de Dados</a>, que tratam também dos dados de crianças e adolescentes.</span></label>
       <button class="btn-login" id="btn-vincular" onclick="vincularFilho()"><span class="spinner" id="spinner3"></span><span id="btn-vincular-txt">Vincular filho</span></button>
       <button class="btn-voltar" onclick="mostrarEtapa('etapa-alunos')" type="button">← Voltar</button>
     </div>
@@ -298,7 +296,7 @@
   function abrirLogin(){document.getElementById('overlay').classList.add('active');setTimeout(()=>document.getElementById('inp-login').focus(),100)}
   function fecharLogin(){document.getElementById('overlay').classList.remove('active')}
   document.getElementById('overlay').addEventListener('click',e=>{if(e.target===document.getElementById('overlay'))fecharLogin()});
-  function toggleSenha(){const i=document.getElementById('inp-senha'),ic=document.getElementById('eye-ic');if(i.type==='password'){i.type='text';ic.innerHTML='<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';}else{i.type='password';ic.innerHTML='<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';}}
+  function toggleSenha(){const i=document.getElementById('inp-senha'),ic=document.getElementById('eye-ic'),btn=document.getElementById('btn-olho-senha');if(btn)btn.setAttribute('aria-label',i.type==='password'?'Ocultar senha':'Mostrar senha');if(i.type==='password'){i.type='text';ic.innerHTML='<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';}else{i.type='password';ic.innerHTML='<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';}}
   function toggleSenhaCampo(id,btn){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';btn.setAttribute('aria-label',i.type==='password'?'Mostrar senha':'Ocultar senha');i.focus()}
   function mostrarErro(m){const e=document.getElementById('error-msg');e.textContent=m;e.style.display='block'}
   function esconderErro(){document.getElementById('error-msg').style.display='none'}
@@ -391,6 +389,7 @@
     const nova=document.getElementById('inp-nova-senha').value;
     const confirma=document.getElementById('inp-confirma-senha').value;
     if(!filhoLogin||!filhoNome||filhoNasc.length!==8){mostrarErro('Preencha CPF ou matrícula, nome e data de nascimento do filho.');return}
+    if(!document.getElementById('ciencia-primeiro').checked){mostrarErro('Marque a caixa de ciência dos Termos e da Coleta de Dados para continuar.');document.getElementById('ciencia-primeiro').focus();return}
     if(nova!==confirma){mostrarErro('As senhas não conferem.');return}
     setLoading('btn-primeiro','spinner2','btn-primeiro-txt',true,'Criar senha e entrar');
     try{entrarComSessao(await chamar({acao:'primeiro_acesso',tipo:'responsavel',login:loginAtual,filho_login:filhoLogin,filho_nome:filhoNome,filho_nascimento:filhoNasc,nova_senha:nova}));}
@@ -403,12 +402,15 @@
     const filhoNasc=digitos(document.getElementById('inp-vinc-nasc').value);
     const senha=document.getElementById('inp-vinc-senha').value;
     if(!filhoLogin||!filhoNome||filhoNasc.length!==8||!senha){mostrarErro('Preencha os dados do filho e sua senha.');return}
+    if(!document.getElementById('ciencia-vincular').checked){mostrarErro('Marque a caixa de ciência dos Termos e da Coleta de Dados para continuar.');document.getElementById('ciencia-vincular').focus();return}
     setLoading('btn-vincular','spinner3','btn-vincular-txt',true,'Vincular filho');
     try{entrarComSessao(await chamar({acao:'vincular_filho',tipo:'responsavel',login:loginAtual,senha,filho_login:filhoLogin,filho_nome:filhoNome,filho_nascimento:filhoNasc}));}
     catch(e){mostrarErro(e.message)}finally{setLoading('btn-vincular','spinner3','btn-vincular-txt',false,'Vincular filho')}
   }
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&document.getElementById('overlay').classList.contains('active')){fecharLogin();return}
     if(e.key!=='Enter'||!document.getElementById('overlay').classList.contains('active'))return;
+    if(e.target&&(e.target.type==='checkbox'||e.target.tagName==='A'||e.target.tagName==='BUTTON'))return;
     if(document.getElementById('etapa-login').classList.contains('active'))proximo();
     else if(document.getElementById('etapa-senha').classList.contains('active'))fazerLogin();
     else if(document.getElementById('etapa-primeiro').classList.contains('active'))primeiroAcesso();
@@ -421,5 +423,6 @@
   if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw_sialuno.js').catch(()=>{}));
 </script>
 <script src="/legal.js" defer></script>
+<script src="/acessibilidade.js" defer></script>
 </body>
 </html>

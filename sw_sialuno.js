@@ -1,8 +1,10 @@
 // SIALUNO Service Worker — v1.0
-const CACHE_NAME = 'sialuno-v3';
+const CACHE_NAME = 'sialuno-v4';
 
 const PRECACHE = [
   './aluno_dashboard.html',
+  './legal.js',
+  './acessibilidade.js',
   './manifest.json',
   './manifest_sialuno.json',
   './sialuno_logo.png?v=logo-criancas-20261229',
