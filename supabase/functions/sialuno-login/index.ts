@@ -108,17 +108,27 @@ Deno.serve(async (req) => {
   };
   const limparFalhas = () => admin.from("tentativas_login").delete().eq("cpf_hash", chave);
 
-  // Localiza aluno por CPF (11 dígitos) ou código de matrícula (7/8 dígitos).
-  async function buscarAluno(loginBruto: unknown) {
+  // Localiza alunos por CPF (11 dígitos) ou código de matrícula (7/8
+  // dígitos). O CPF gravado pode estar com máscara (000.000.000-00) ou só
+  // dígitos: aceita os dois formatos. Pode voltar mais de um candidato
+  // (CPF repetido no cadastro); quem chama confere nascimento/nome.
+  const mascaraCpf = (d: string) =>
+    `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+  async function buscarAlunos(loginBruto: unknown) {
     const d = digitos(loginBruto);
     let q = admin.from("alunos")
       .select("id,nome_completo,turma_id,escola_id,codigo_simade,data_nascimento");
-    if (d.length === 11) q = q.eq("cpf", d);
+    if (d.length === 11) q = q.in("cpf", [d, mascaraCpf(d)]);
     else if (d.length === 7 || d.length === 8) q = q.eq("codigo_simade", d);
-    else return null;
-    const { data } = await q.limit(2);
-    return data && data.length === 1 ? data[0] : null;
+    else return [];
+    const { data } = await q.limit(5);
+    return data ?? [];
   }
+  const nascimentoDigitos = (a: { data_nascimento?: string | null }) => {
+    if (!a?.data_nascimento) return "";
+    const [ano, mes, dia] = String(a.data_nascimento).split("-");
+    return dia && mes && ano ? `${dia}${mes}${ano}` : "";
+  };
   async function alunosDoResponsavel(responsavelId: string) {
     const { data: vinculos } = await admin.from("responsavel_alunos_sialuno")
       .select("aluno_id").eq("responsavel_id", responsavelId);
@@ -343,25 +353,24 @@ Deno.serve(async (req) => {
 
   // Etapa 2: senha.
   if (acao === "entrar" && tipo === "aluno") {
-    const aluno = await buscarAluno(body.login);
-    if (!aluno) return falhar();
+    const candidatos = await buscarAlunos(body.login);
+    if (!candidatos.length) return falhar();
     const senhaDigitos = digitos(body.senha);
-    let ok = false;
-    if (aluno.data_nascimento && senhaDigitos.length === 8) {
-      const [ano, mes, dia] = String(aluno.data_nascimento).split("-");
-      ok = senhaDigitos === `${dia}${mes}${ano}`;
-    }
-    if (!ok) {
+    let aluno = senhaDigitos.length === 8
+      ? candidatos.find((a) => nascimentoDigitos(a) === senhaDigitos)
+      : undefined;
+    if (!aluno) {
       // Preserva a senha legada de quem já tinha outra (2 casos conferidos).
-      const { data: legado } = await admin.from("users").select("id")
-        .eq("role", "aluno").eq("aluno_id", aluno.id).limit(1).maybeSingle();
-      if (legado) {
+      for (const cand of candidatos) {
+        const { data: legado } = await admin.from("users").select("id")
+          .eq("role", "aluno").eq("aluno_id", cand.id).limit(1).maybeSingle();
+        if (!legado) continue;
         const { data } = await admin.rpc("verificar_senha_legado",
           { p_usuario_id: legado.id, p_senha: String(body.senha ?? "") });
-        ok = data === true;
+        if (data === true) { aluno = cand; break; }
       }
     }
-    if (!ok) return falhar();
+    if (!aluno) return falhar();
     await limparFalhas();
     const usuario = {
       id: aluno.id, login: aluno.codigo_simade, role: "aluno",
@@ -406,14 +415,11 @@ Deno.serve(async (req) => {
     const existente = await buscarResponsavel(cpf);
     if (existente && existente.senha_hash && !existente.recadastro_pendente)
       return json({ erro: "Este CPF já tem senha. Volte e entre com a senha." }, 409);
-    const filho = await buscarAluno(body.filho_login);
     const nascDigitos = digitos(body.filho_nascimento);
-    let filhoOk = false;
-    if (filho && filho.data_nascimento && nascDigitos.length === 8) {
-      const [ano, mes, dia] = String(filho.data_nascimento).split("-");
-      filhoOk = nascDigitos === `${dia}${mes}${ano}` &&
-        normNome(body.filho_nome) === normNome(filho.nome_completo);
-    }
+    const filho = (await buscarAlunos(body.filho_login)).find((a) =>
+      nascDigitos.length === 8 && nascimentoDigitos(a) === nascDigitos &&
+      normNome(body.filho_nome) === normNome(a.nome_completo));
+    const filhoOk = !!filho;
     if (!filhoOk) return falhar("Dados do aluno não conferem.");
     const senha_hash = await hashSenha(novaSenha);
     let respId = existente?.id;
@@ -443,14 +449,11 @@ Deno.serve(async (req) => {
     const resp = await buscarResponsavel(body.login ?? body.cpf ?? body.email);
     if (!resp || resp.recadastro_pendente || !(await confereSenha(String(body.senha ?? ""), resp.senha_hash ?? null)))
       return falhar();
-    const filho = await buscarAluno(body.filho_login);
     const nascDigitos = digitos(body.filho_nascimento);
-    let filhoOk = false;
-    if (filho && filho.data_nascimento && nascDigitos.length === 8) {
-      const [ano, mes, dia] = String(filho.data_nascimento).split("-");
-      filhoOk = nascDigitos === `${dia}${mes}${ano}` &&
-        normNome(body.filho_nome) === normNome(filho.nome_completo);
-    }
+    const filho = (await buscarAlunos(body.filho_login)).find((a) =>
+      nascDigitos.length === 8 && nascimentoDigitos(a) === nascDigitos &&
+      normNome(body.filho_nome) === normNome(a.nome_completo));
+    const filhoOk = !!filho;
     if (!filhoOk) return falhar("Dados do aluno não conferem.");
     await admin.from("responsavel_alunos_sialuno")
       .upsert({ responsavel_id: resp.id, aluno_id: filho!.id },
